@@ -56,7 +56,7 @@
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="top"><div id="room">Lobby Lounge</div><div class="btns"><button id="copy">Copy invite link</button><button id="plist">👥 <span id="pcount">1</span></button></div></div>
+<div id="top"><div id="room">Lobby Lounge</div><div class="btns"><button id="rename" title="Change my name">✏️</button><button id="copy">Copy invite link</button><button id="plist">👥 <span id="pcount">1</span></button></div></div>
 <div id="log" class="min"></div>
 <div id="toast"></div>
 <div id="sheet" hidden></div>
@@ -67,8 +67,10 @@
   <form id="gform" autocomplete="off">
     <input id="gid" maxlength="24" placeholder="Riot ID, like Name#TAG" autocomplete="nickname">
     <div class="err" id="gerr"></div>
-    <button type="submit">Enter the lounge</button>
+    <button type="submit" id="gbtn">Enter the lounge</button>
+    <button type="button" id="gcancel" hidden style="background:#e8e1d0">Cancel</button>
   </form>
+  <small>Use the same name as in the client. It is remembered on this device, so next time you go straight in.</small>
   <small>Fan project. Not affiliated with or endorsed by Riot Games. Names are not verified.</small>
 </div></div>
 <script>
@@ -446,7 +448,7 @@ $('copy').onclick=async()=>{
 function enter(idText){
   const id=parseId(idText);if(id.nick.length<2)return 'Use a name with at least 2 characters';
   try{localStorage.setItem('lobby.id',idText.trim())}catch(e){}
-  me.nick=id.nick;me.tag=id.tag;
+  me.nick=id.nick;me.tag=id.tag;entered=true;
   const h=location.hash.replace('#','').toLowerCase().replace(/[^a-z0-9-]/g,'').slice(0,24);
   room=h.length>=3?h:Math.random().toString(36).slice(2,8);
   if(h!==room)history.replaceState(null,'','#'+room);
@@ -457,12 +459,25 @@ function enter(idText){
   toast(h===room?'Joined room '+room:'New room '+room+'. Copy the invite link and share it');
   return '';
 }
-$('gform').addEventListener('submit',e=>{e.preventDefault();const err=enter($('gid').value);$('gerr').textContent=err});
+let entered=false;
+$('gform').addEventListener('submit',e=>{
+  e.preventDefault();
+  if(entered){   // changing my name: save it and reload into the same room
+    if(parseId($('gid').value).nick.length<2){$('gerr').textContent='Use a name with at least 2 characters';return}
+    try{localStorage.setItem('lobby.id',$('gid').value.trim())}catch(e){}
+    location.reload();return;
+  }
+  $('gerr').textContent=enter($('gid').value);
+});
+$('rename').onclick=()=>{try{$('gid').value=localStorage.getItem('lobby.id')||''}catch(e){}$('gbtn').textContent='Save name';$('gcancel').hidden=false;$('gate').style.display='flex';$('gid').focus()};
+$('gcancel').onclick=()=>{$('gate').style.display='none'};
 try{$('gid').value=localStorage.getItem('lobby.id')||''}catch(e){}
 resize();drawRoom();
 // make the unused scrollbar-free canvas start centred
 camX=0;camY=0;
 loadChamps().then(()=>{if(params.has('sprites'))showSprites()});
+// returning visitors go straight in with their remembered Riot ID
+try{const sid=localStorage.getItem('lobby.id');if(sid&&!params.has('sprites')&&parseId(sid).nick.length>=2&&enter(sid)===''){toast('Welcome back, '+me.nick+'!')}}catch(e){}
 requestAnimationFrame(loop);
 
 /* developer view: ?sprites shows every generated character */
