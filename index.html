@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lobby Lounge</title>
+<meta name="claude:search" content="Lobby Lounge is a free pixel-art chat room for people waiting in a game lobby. Share the room link, enter a Riot ID, pick a champion and your original pixel character appears with your nickname and tag, walking around a tavern hall and chatting in speech bubbles. No sign-up. Fan project, not affiliated with Riot Games.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#1c1417;overflow:hidden;overscroll-behavior:none;font-family:ui-rounded,"Trebuchet MS","Segoe UI",system-ui,sans-serif;-webkit-user-select:none;user-select:none;color:#3a2420}
+  input{-webkit-user-select:text;user-select:text}
+  #c{position:fixed;left:0;top:0;image-rendering:pixelated;image-rendering:crisp-edges;touch-action:none;cursor:pointer}
+  button{font:inherit;font-weight:800;font-size:14px;border:3px solid #4a2f27;background:#f0b35a;color:#3a2420;border-radius:14px;padding:0 14px;min-height:44px;cursor:pointer}
+  button:active{transform:translateY(2px)}
+  button.sel{background:#d9722f;color:#fff}
+  #top{position:fixed;top:max(8px,env(safe-area-inset-top));left:8px;right:8px;display:flex;gap:8px;align-items:center;justify-content:space-between;pointer-events:none}
+  #top>*{pointer-events:auto}
+  #room{background:#2b1d1ae6;color:#ffe9c4;padding:8px 12px;border-radius:12px;font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #top .btns{display:flex;gap:8px;flex:none}
+  #top button{min-height:38px;font-size:13px}
+  #log{position:fixed;left:8px;bottom:calc(var(--barh,64px) + 14px);width:min(330px,calc(100% - 16px));max-height:30vh;overflow:auto;background:#2b1d1ad9;color:#ffe9c4;border-radius:12px;padding:8px 10px;font-size:13px;font-weight:600;line-height:1.35;pointer-events:auto;-webkit-user-select:text;user-select:text}
+  #log.min{max-height:34px;overflow:hidden}
+  #log b{color:#f0b35a}#log i{font-style:normal;opacity:.6;font-size:11px}
+  #log .sys{opacity:.7}
+  #ui{position:fixed;left:0;right:0;bottom:0;padding:8px 10px calc(8px + env(safe-area-inset-bottom));display:flex;justify-content:center;pointer-events:none}
+  #bar{display:flex;gap:8px;width:min(620px,100%);pointer-events:auto}
+  #bar input{flex:1;min-width:0;font:inherit;font-size:16px;padding:11px 14px;border-radius:14px;border:3px solid #4a2f27;background:#fff6e0;color:#3a2420;outline:none}
+  #bar input:focus{border-color:#d9722f}
+  #champBtn{max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #sheet{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--barh,64px) + 10px);width:min(640px,calc(100% - 16px));max-height:calc(100dvh - var(--barh,64px) - 70px);overflow:auto;background:#fff1d6f7;border:3px solid #4a2f27;border-radius:16px;padding:12px;font-size:14px;font-weight:700;z-index:10}
+  #sheet[hidden]{display:none}
+  #sheet h3{margin:0 0 8px;font-size:16px}
+  #sheet .fi{font:inherit;font-size:16px;padding:8px 10px;border-radius:12px;border:3px solid #4a2f27;background:#fff;color:#3a2420;width:100%}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+  .chips button{min-height:32px;padding:0 10px;font-size:12px;border-radius:10px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:6px}
+  .grid button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;min-height:0;font-size:11px;line-height:1.1;background:#fffaf0;border-width:2px;border-radius:10px;font-weight:700}
+  .grid button.on{background:#f0b35a}
+  .grid canvas{width:36px;height:50px;image-rendering:pixelated}
+  .grid small{opacity:.6;font-size:9px}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .plr{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #4a2f2722}
+  .plr canvas{width:28px;height:40px;image-rendering:pixelated;flex:none}
+  .plr .g{flex:1;min-width:0}.plr small{opacity:.65;font-weight:600}
+  #toast{position:fixed;top:60px;left:50%;transform:translateX(-50%);background:#2b1d1a;color:#ffe9c4;padding:9px 16px;border-radius:14px;font-weight:700;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;max-width:86vw;text-align:center;z-index:15}
+  #toast.on{opacity:1}
+  #gate{position:fixed;inset:0;background:radial-gradient(circle at 50% 30%,#5a3a2e,#1c1417);display:flex;align-items:center;justify-content:center;z-index:20;padding:20px}
+  #gate .card{background:#fff1d6;border:4px solid #4a2f27;border-radius:22px;padding:24px;width:min(400px,100%);display:flex;flex-direction:column;gap:12px}
+  #gate h1{margin:0;font-size:30px;text-align:center;color:#c9561c}
+  #gate p,#gate small{margin:0;font-size:13px;opacity:.85;text-align:center}
+  #gate input{font:inherit;font-size:16px;padding:12px;border-radius:14px;border:3px solid #4a2f27;background:#fff;color:#3a2420;width:100%}
+  #gate .err{color:#a8352a;font-weight:800;min-height:14px;font-size:13px}
+  #gate form{display:flex;flex-direction:column;gap:12px;margin:0}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="top"><div id="room">Lobby Lounge</div><div class="btns"><button id="copy">Copy invite link</button><button id="plist">👥 <span id="pcount">1</span></button></div></div>
+<div id="log" class="min"></div>
+<div id="toast"></div>
+<div id="sheet" hidden></div>
+<div id="ui"><form id="bar" autocomplete="off"><button type="button" id="champBtn">Pick champion</button><input id="msg" maxlength="56" enterkeyhint="send" placeholder="Say something…"><button type="submit">➤</button></form></div>
+<div id="gate"><div class="card">
+  <h1>Lobby Lounge</h1>
+  <p>Waiting in a game lobby? Chat with your queue mates, right outside the client. Enter your Riot ID and share the link. No sign-up.</p>
+  <form id="gform" autocomplete="off">
+    <input id="gid" maxlength="24" placeholder="Riot ID, like Name#TAG" autocomplete="nickname">
+    <div class="err" id="gerr"></div>
+    <button type="submit">Enter the lounge</button>
+  </form>
+  <small>Fan project. Not affiliated with or endorsed by Riot Games. Names are not verified.</small>
+</div></div>
+<script>
+/* ================= utils ================= */
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const mkc=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+const R=(g,x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(Math.round(x),Math.round(y),w,h)};
+function disc(g,cx,cy,r,col,ry){ry=ry||r;g.fillStyle=col;for(let dy=-ry;dy<=ry;dy++){const hw=Math.round(r*Math.sqrt(Math.max(0,1-(dy*dy)/(ry*ry))));g.fillRect(Math.round(cx-hw),Math.round(cy+dy),hw*2+1,1)}}
+function strHash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function hsl(h,s,l){h=((h%360)+360)%360;s/=100;l/=100;const a=s*Math.min(l,1-l),f=n=>{const k=(n+h/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1))))};return'#'+[f(0),f(8),f(4)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+function shade(hex,f){const n=parseInt(hex.slice(1),16);let r=n>>16,g=(n>>8)&255,b=n&255;const t=f<0?0:255,k=Math.abs(f);r=Math.round(r+(t-r)*k);g=Math.round(g+(t-g)*k);b=Math.round(b+(t-b)*k);return'#'+((1<<24)|(r<<16)|(g<<8)|b).toString(16).slice(1)}
+
+/* ================= 3x5 pixel font ================= */
+const FD={A:'.#./#.#/###/#.#/#.#',B:'##./#.#/##./#.#/##.',C:'.##/#../#../#../.##',D:'##./#.#/#.#/#.#/##.',E:'###/#../##./#../###',F:'###/#../##./#../#..',G:'.##/#../#.#/#.#/.##',H:'#.#/#.#/###/#.#/#.#',I:'###/.#./.#./.#./###',J:'..#/..#/..#/#.#/.#.',K:'#.#/#.#/##./#.#/#.#',L:'#../#../#../#../###',M:'#.#/###/###/#.#/#.#',N:'##./#.#/#.#/#.#/#.#',O:'.#./#.#/#.#/#.#/.#.',P:'##./#.#/##./#../#..',Q:'.#./#.#/#.#/##./.##',R:'##./#.#/##./#.#/#.#',S:'.##/#../.#./..#/##.',T:'###/.#./.#./.#./.#.',U:'#.#/#.#/#.#/#.#/###',V:'#.#/#.#/#.#/#.#/.#.',W:'#.#/#.#/###/###/#.#',X:'#.#/#.#/.#./#.#/#.#',Y:'#.#/#.#/.#./.#./.#.',Z:'###/..#/.#./#../###',
+'0':'###/#.#/#.#/#.#/###','1':'.#./##./.#./.#./###','2':'##./..#/.#./#../###','3':'##./..#/.#./..#/##.','4':'#.#/#.#/###/..#/..#','5':'###/#../##./..#/##.','6':'.##/#../###/#.#/###','7':'###/..#/.#./.#./.#.','8':'###/#.#/###/#.#/###','9':'###/#.#/###/..#/##.',
+'.':'.../.../.../.../.#.',',':'.../.../.../.#./#..','!':'.#./.#./.#./.../.#.','?':'##./..#/.#./.../.#.',':':'.../.#./.../.#./...','-':'.../.../###/.../...',"'":'.#./.#./.../.../...','(':'.#./#../#../#../.#.',')':'.#./..#/..#/..#/.#.','#':'#.#/###/#.#/###/#.#','_':'.../.../.../.../###','&':'.#./#.#/.#./#.#/.##','+':'.../.#./###/.#./...','/':'..#/..#/.#./#../#..','*':'#.#/.#./###/.#./#.#'};
+const GL={};for(const k in FD){const p=[];FD[k].split('/').forEach((r,y)=>[...r].forEach((c,x)=>{if(c==='#')p.push([x,y])}));GL[k]=p}
+function toks(s){const out=[];for(const ch of String(s).toUpperCase().normalize('NFD')){if(/[\u0300-\u036f]/.test(ch)){if(out.length)out[out.length-1].acc=true;continue}out.push({c:GL[ch]||ch===' '?ch:'?',acc:false})}return out}
+function glyph(g,t,x,y,col){const p=GL[t.c];if(!p)return;g.fillStyle=col;for(const[a,b]of p)g.fillRect(x+a,y+b,1,1);if(t.acc)g.fillRect(x+1,y-1,1,1)}
+function text(g,s,x,y,col){let cx=x;for(const t of toks(s)){glyph(g,t,cx,y,col);cx+=4}}
+const textW=s=>Math.max(0,toks(s).length*4-1);
+
+/* ================= original pixel characters, generated per champion =================
+   Each champion gets its own character built from its class (Fighter, Tank, Mage, Assassin, Marksman, Support)
+   and a palette seeded by its name. These are original designs, not the champions' official art. */
+const SKINS=['#fde3c8','#e9b98f','#c98e63','#8d5a36','#6b4226','#7fbf7a','#7aa8d8','#b08ad8','#d88a8a','#cfd6e2'];
+const HAIRS=['#2b1d1a','#5a3622','#a8572a','#d9a441','#c9482d','#f2f2f2','#3b6aa8','#b05aa8','#4f9a6a','#e8e1d0'];
+function mkSpec(name,tags){
+  let s=strHash(name);const rng=()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+  const hue=rng()*360,c1=(tags&&tags[0])||'',soft=c1==='Support';
+  return{name,tags:tags||[],skin:SKINS[rng()*SKINS.length|0],hair:HAIRS[rng()*HAIRS.length|0],eye:hsl(rng()*360,70,45),
+    pri:hsl(hue,(soft?40:48)+rng()*25,(soft?62:36)+rng()*14),sec:hsl(hue+30+rng()*40,35+rng()*30,(soft?48:26)+rng()*14),acc:hsl(hue+150+rng()*60,70+rng()*20,58+rng()*8),
+    hairS:rng()*4|0,hatV:rng()*2|0,extra:rng()*7|0,mark:rng()*3|0};
+}
+const GENERIC={name:'',tags:[],generic:true,skin:'#cfd6e2',hair:'#6b6f7c',eye:'#3a3f4c',pri:'#8d93a0',sec:'#5a606c',acc:'#c9ced8',hairS:0,hatV:0,extra:0,mark:0};
+function paintChamp(g,sp,fr){
+  const r=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
+  const {skin,hair,eye,pri,sec,acc}=sp,c1=sp.tags[0]||'',c2=sp.tags[1]||'',dk=shade(pri,-.3),lt=shade(pri,.28);
+  const robe=c1==='Mage'||(c1==='Support'&&sp.mark===0),wide=c1==='Tank',lx=fr?6:5,rx=fr?8:9;
+  // behind the body
+  if(sp.extra===1&&!sp.generic){r(4,12,8,9,sec);r(4,12,1,9,shade(sec,-.25));r(11,12,1,9,shade(sec,-.25))}
+  if(sp.extra===2){r(0,9,4,6,acc);r(0,9,1,6,shade(acc,-.25));r(1,14,2,2,acc);r(12,9,4,6,acc);r(15,9,1,6,shade(acc,-.25));r(13,14,2,2,acc)}
+  if(sp.extra===4){r(11,18,4,1,sec);r(14,15,1,4,sec);r(13,15,1,1,acc)}
+  // legs / robe, torso, arms
+  if(robe){r(4,12,8,8,pri);r(3,17,10,3,pri);r(3,19,10,1,sec);r(4,12,8,1,lt);r(5,20,2,1,dk);r(9,20,2,1,dk)}
+  else{r(lx,17,2,3,sec);r(rx,17,2,3,sec);r(lx-1,20,3,2,dk);r(rx,20,3,2,dk);r(wide?4:5,12,wide?8:6,5,pri);r(wide?4:5,12,wide?8:6,1,lt);r(5,15,6,1,sec);r(7,15,2,1,acc)}
+  const ax=wide?3:4,bx=wide?12:11;r(ax,12,1,4,pri);r(bx,12,1,4,pri);r(ax,16,1,1,skin);r(bx,16,1,1,skin);
+  if(wide){r(2,11,4,3,sec);r(10,11,4,3,sec);r(2,11,4,1,lt);r(10,11,4,1,lt)}
+  // head and face
+  r(5,5,6,1,skin);r(4,6,8,5,skin);r(5,11,6,1,skin);
+  if(!sp.generic){r(6,8,1,2,eye);r(9,8,1,2,eye);r(7,10,2,1,'#b5594a')}else{r(6,8,1,1,eye);r(9,8,1,1,eye)}
+  // hair
+  const hs=sp.hairS;
+  if(c1!=='Tank'&&c1!=='Assassin'){
+    r(4,4,8,2,hair);r(4,6,1,2,hair);r(11,6,1,2,hair);
+    if(hs===1){r(3,6,2,6,hair);r(11,6,2,6,hair)}
+    if(hs===2){r(5,3,1,2,hair);r(7,2,1,3,hair);r(9,3,1,2,hair)}
+    if(hs===3)r(12,5,2,5,hair)
+  }
+  // class headgear
+  const hv=sp.hatV;
+  if(c1==='Fighter'){if(hv===0){r(4,4,8,3,lt);r(4,6,1,3,lt);r(11,6,1,3,lt);r(7,2,2,2,acc)}else{r(4,6,8,1,acc);r(5,3,1,2,hair);r(8,2,2,3,hair)}}
+  else if(c1==='Tank'){r(3,3,10,7,sec);r(3,3,10,1,shade(sec,.25));r(5,7,6,1,'#14182a');r(2,2,1,3,'#e8e1d0');r(13,2,1,3,'#e8e1d0');if(hv)r(7,0,2,3,acc)}
+  else if(c1==='Mage'){if(hv===0){r(7,0,2,1,pri);r(6,1,4,1,pri);r(5,2,6,1,pri);r(3,3,10,2,shade(pri,-.2));r(7,2,1,1,acc)}else{r(3,3,10,4,pri);r(3,7,1,4,pri);r(12,7,1,4,pri);r(5,5,6,1,acc)}}
+  else if(c1==='Assassin'){r(3,3,10,5,dk);r(3,8,1,3,dk);r(12,8,1,3,dk);r(4,9,8,3,dk);r(6,8,1,1,eye);r(9,8,1,1,eye);r(12,12,2,6,acc);r(13,17,1,2,shade(acc,-.2))}
+  else if(c1==='Marksman'){if(hv===0){r(3,4,10,1,sec);r(5,2,6,2,sec);r(11,0,1,4,acc)}else{r(4,4,8,2,'#4a5a6a');r(5,4,2,1,acc);r(9,4,2,1,acc)}}
+  else if(c1==='Support'){if(sp.mark===0)r(5,1,6,1,'#ffe27a');else if(sp.mark===1){r(4,4,8,1,'#4f8a45');[5,7,9].forEach((x,i)=>r(x,3,1,2,i%2?'#fff1b0':acc))}else{r(11,3,3,2,acc);r(12,4,1,1,shade(acc,-.3))}}
+  // weapon in the right hand
+  if(c1==='Fighter'){r(12,8,1,8,'#d8e0ea');r(11,16,3,1,'#b8860b');r(12,17,1,2,dk)}
+  else if(c1==='Tank'){r(0,10,4,7,sec);r(0,10,4,1,lt);r(1,12,2,2,acc);r(1,17,2,1,sec)}
+  else if(c1==='Mage'){r(13,5,1,15,'#8a5a3c');r(12,2,3,3,acc);r(13,3,1,1,'#fff')}
+  else if(c1==='Assassin'){r(12,14,1,3,'#d8e0ea');r(12,17,1,1,'#3a2a24');r(3,14,1,3,'#d8e0ea');r(3,17,1,1,'#3a2a24')}
+  else if(c1==='Marksman'){r(13,8,1,2,'#8a5a3c');r(14,10,1,6,'#8a5a3c');r(13,16,1,2,'#8a5a3c');r(13,9,1,8,'#e8e1d0');r(12,16,1,1,skin)}
+  else if(c1==='Support'){r(13,6,1,14,'#e8e1d0');r(12,3,3,1,acc);r(12,4,3,1,acc);r(13,5,1,1,acc);r(12,3,1,1,'#fff')}
+  // second class: one small extra detail
+  if(c2==='Fighter')r(3,16,1,3,'#d8e0ea');
+  else if(c2==='Tank'&&c1!=='Tank'){r(3,11,2,2,sec);r(11,11,2,2,sec)}
+  else if(c2==='Mage'&&c1!=='Mage')r(2,6,2,2,acc);
+  else if(c2==='Assassin'&&c1!=='Assassin')r(4,12,8,1,dk);
+  else if(c2==='Marksman')r(4,12,1,6,'#8a5a3c');
+  else if(c2==='Support'&&c1!=='Support')r(5,1,6,1,'#ffe27a');
+  // front extras
+  if(sp.extra===3&&c1!=='Tank'&&c1!=='Mage'&&c1!=='Assassin'){r(4,2,1,3,'#e8e1d0');r(11,2,1,3,'#e8e1d0')}
+  if(sp.extra===5&&c1!=='Tank'&&c1!=='Assassin'&&c1!=='Mage'){r(4,2,2,2,hair);r(10,2,2,2,hair)}
+}
+const sprCache={};
+function champImg(sp,fr){
+  const key=(sp.generic?'_':sp.name)+fr;if(sprCache[key])return sprCache[key];
+  const s=mkc(16,22),g=s.getContext('2d');paintChamp(g,sp,fr);
+  const t=mkc(16,22),tg=t.getContext('2d');tg.drawImage(s,0,0);tg.globalCompositeOperation='source-in';tg.fillStyle='#2a1c1a';tg.fillRect(0,0,16,22);
+  const out=mkc(18,24),og=out.getContext('2d');[[0,1],[2,1],[1,0],[1,2]].forEach(([x,y])=>og.drawImage(t,x,y));og.drawImage(s,1,1);
+  return sprCache[key]=out;
+}
+const specCache={};
+const specOf=(name,tags)=>name?(specCache[name]||(specCache[name]=mkSpec(name,tags))):GENERIC;
+
+/* ================= champion list (names and classes only, from Riot's public Data Dragon) ================= */
+let CHAMPS=[],champsReady=false;
+async function loadChamps(){
+  try{
+    const c=JSON.parse(localStorage.getItem('lobby.champs')||'null');if(c&&c.list&&c.list.length){CHAMPS=c.list;champsReady=true}
+    const v=(await (await fetch('https://ddragon.leagueoflegends.com/api/versions.json')).json())[0];
+    if(!c||c.ver!==v){
+      const d=(await (await fetch('https://ddragon.leagueoflegends.com/cdn/'+v+'/data/en_US/champion.json')).json()).data;
+      CHAMPS=Object.values(d).map(x=>({name:x.name,tags:x.tags})).sort((a,b)=>a.name.localeCompare(b.name));
+      try{localStorage.setItem('lobby.champs',JSON.stringify({ver:v,list:CHAMPS}))}catch(e){}
+    }
+    champsReady=true;
+  }catch(e){}
+  if(openSheet==='champ')renderSheet();
+}
+
+/* ================= size and scenes ================= */
+const cv=$('c'),ctx=cv.getContext('2d'),ui=$('ui');
+let P=8,VW=160,VH=90,barH=0;
+function resize(){
+  const vw=innerWidth,vh=innerHeight,m=Math.min(vw,vh);
+  P=Math.max(3,Math.round(m/(m>=600?175:96)));   // bigger screens see more of the lounge
+  VW=Math.ceil(vw/P);VH=Math.ceil(vh/P);cv.width=VW;cv.height=VH;cv.style.width=VW*P+'px';cv.style.height=VH*P+'px';
+  barH=ui.offsetHeight;
+}
+addEventListener('resize',resize);
+setInterval(()=>{barH=ui.offsetHeight;document.documentElement.style.setProperty('--barh',barH+'px')},400);
+
+const WW=240,WH=150,B={x1:12,x2:228,y1:60,y2:140};
+const ground=mkc(WW,WH),props=[],colliders=[];
+function blocked(x,y){for(const c of colliders){if(c.e){const dx=(x-c.e[0])/c.e[2],dy=(y-c.e[1])/c.e[3];if(dx*dx+dy*dy<1)return true}else if(x>c.x&&x<c.x+c.w&&y>c.y&&y<c.y+c.h)return true}return false}
+function addProp(img,x,y,col){props.push({y,draw:(ox,oy)=>ctx.drawImage(img,Math.round(x-img.width/2-ox),Math.round(y-img.height-oy))});if(col)colliders.push(col)}
+function tableImg(){const c=mkc(20,14),g=c.getContext('2d');R(g,9,8,2,6,'#3a2a24');disc(g,10,6,9,'#5a3a2a',4);disc(g,10,5,9,'#a8714a',4);disc(g,10,5,6,'#c48a5a',2);R(g,6,3,3,3,'#e8e1d0');R(g,12,4,2,2,'#c9482d');return c}
+function stoolImg(){const c=mkc(8,9),g=c.getContext('2d');R(g,3,4,2,5,'#3a2a24');disc(g,4,3,3,'#5a3a2a',2);disc(g,4,2,3,'#a8714a',2);return c}
+function barrelImg(){const c=mkc(12,15),g=c.getContext('2d');R(g,1,1,10,13,'#8a5a3c');R(g,0,3,12,9,'#8a5a3c');R(g,0,4,12,1,'#3a2a24');R(g,0,10,12,1,'#3a2a24');R(g,2,1,2,13,'#a8714a');R(g,1,14,10,1,'#3a2a24');return c}
+function drawRoom(){
+  const g=ground.getContext('2d');
+  R(g,0,0,WW,WH,'#2a1c18');
+  // stone wall with wooden beams
+  R(g,0,0,WW,50,'#5b5f6e');
+  for(let y=0;y<46;y+=6){R(g,0,y+5,WW,1,'#474b58');for(let x=(y/6%2)*9;x<WW;x+=18)R(g,x,y,1,6,'#474b58')}
+  for(let x=0;x<WW;x+=60)R(g,x,0,4,50,'#3b2a20');
+  R(g,0,0,WW,5,'#3b2a20');R(g,0,46,WW,4,'#3b2a20');
+  // banners (generic emblem)
+  [[22,'#a8352a'],[70,'#2b4a8a'],[170,'#2f6a4a'],[210,'#7a4a6e']].forEach(([x,col])=>{
+    R(g,x,5,16,26,col);R(g,x,5,16,2,'#d9a441');for(let i=0;i<8;i++)R(g,x+i,31+i,16-i*2,1,col);
+    R(g,x+7,12,2,8,'#ffd66b');R(g,x+5,15,6,2,'#ffd66b');R(g,x+6,13,4,6,'#ffd66b');R(g,x+7,12,2,8,shade(col,-.2));R(g,x+7,15,2,2,'#ffd66b')});
+  // fireplace
+  R(g,98,14,44,36,'#7d7a76');for(let y=14;y<50;y+=5)for(let x=98+(y/5%2)*4;x<142;x+=8)R(g,x,y,7,4,((x+y)%3)?'#8d8a86':'#6d6a66');
+  R(g,106,26,28,24,'#1a100c');R(g,106,26,28,2,'#0f0806');R(g,94,10,52,5,'#6b4226');R(g,94,10,52,1,'#8a5a3c');
+  R(g,100,6,3,4,'#e8e1d0');R(g,137,6,3,4,'#e8e1d0');R(g,100,5,3,1,'#ffd66b');R(g,137,5,3,1,'#ffd66b');
+  // floor
+  for(let y=50,rw=0;y<WH;y+=8,rw++){for(let x=-20+(rw%2)*14;x<WW;x+=28){R(g,x,y,27,7,(x/28+rw)%2?'#8a5a3c':'#7d5236');R(g,x,y+7,27,1,'#3a2a24');R(g,x+27,y,1,8,'#3a2a24')}}
+  R(g,0,50,WW,3,'#00000040');
+  // rug with a generic star emblem
+  disc(g,120,102,62,'#00000030',22);disc(g,120,102,60,'#7a2a2a',20);disc(g,120,102,54,'#d9a441',17);disc(g,120,102,50,'#7a2a2a',15);
+  R(g,119,90,2,24,'#d9a441');R(g,108,100,24,2,'#d9a441');R(g,112,95,16,2,'#d9a441');R(g,112,106,16,2,'#d9a441');
+  // props
+  addProp(barrelImg(),20,62,{x:12,y:56,w:16,h:8});addProp(barrelImg(),220,62,{x:212,y:56,w:16,h:8});
+  [[44,108],[196,108]].forEach(([x,y])=>{addProp(tableImg(),x,y,{e:[x,y-3,9,4]});addProp(stoolImg(),x-16,y+1);addProp(stoolImg(),x+16,y+1);addProp(stoolImg(),x,y+12)});
+  colliders.push({x:98,y:44,w:44,h:8});
+}
+
+/* ================= pens (players) ================= */
+const pens=[];
+function newPen(x,y){return{x,y,tx:x,ty:y,rx:x,ry:y,moving:false,face:1,back:false,ft:0,bubble:null,nick:'',tag:'',sp:GENERIC}}
+const me=newPen(120,86);me.me=true;pens.push(me);
+let T=0,camX=0,camY=0;
+
+/* ================= chat bubbles ================= */
+function layout(s){
+  const cols=14,lines=[];let cur=[];
+  const words=[];let w=[];for(const t of toks(s.trim())){if(t.c===' '){if(w.length)words.push(w);w=[]}else w.push(t)}if(w.length)words.push(w);
+  for(let wd of words){
+    while(wd.length>cols){if(cur.length){lines.push(cur);cur=[]}lines.push(wd.slice(0,cols));wd=wd.slice(cols)}
+    if(!cur.length)cur=wd;else if(cur.length+1+wd.length<=cols)cur=cur.concat([{c:' '}],wd);else{lines.push(cur);cur=wd}
+  }
+  if(cur.length)lines.push(cur);const L=lines.slice(0,4);
+  return{lines:L,cols:Math.max(1,...L.map(l=>l.length))};
+}
+function say(p,s){if(!s||!s.trim())return;p.bubble={...layout(s),born:T,life:4.5+s.length*.12}}
+function drawBubble(p,ox,oy){
+  const b=p.bubble;if(!b)return;const age=T-b.born,left=b.life-age;if(left<=0){p.bubble=null;return}
+  const tw=b.cols*4-1,w=tw+8,h=b.lines.length*7-2+8,px=Math.round(p.x-ox);
+  const bx=clamp(Math.round(px-w/2),1,VW-w-1),by=Math.max(Math.round(p.y-oy-29-h),1);
+  ctx.globalAlpha=Math.min(1,left/.5);
+  ctx.fillStyle='#4a2f27';ctx.fillRect(bx+1,by,w-2,h);ctx.fillRect(bx,by+1,w,h-2);
+  ctx.fillStyle='#fff6e0';ctx.fillRect(bx+2,by+1,w-4,h-2);ctx.fillRect(bx+1,by+2,w-2,h-4);
+  const tx=clamp(px,bx+4,bx+w-5);
+  ctx.fillStyle='#4a2f27';ctx.fillRect(tx-2,by+h,5,1);ctx.fillRect(tx-1,by+h+1,3,1);ctx.fillRect(tx,by+h+2,1,1);
+  ctx.fillStyle='#fff6e0';ctx.fillRect(tx-1,by+h-1,3,2);ctx.fillRect(tx,by+h+1,1,1);
+  b.lines.forEach((ln,li)=>ln.forEach((t,ci)=>glyph(ctx,t,bx+4+ci*4,by+5+li*7,'#3a2420')));
+  ctx.globalAlpha=1;
+}
+
+/* ================= drawing ================= */
+function drawPen(p,ox,oy){
+  const walk=p.moving?Math.floor(p.ft/.16)%2:0,bob=p.moving&&walk?-1:0,x=Math.round(p.x-ox),y=Math.round(p.y-oy);
+  ctx.fillStyle='rgba(20,10,5,.3)';ctx.fillRect(x-5,y-1,10,2);ctx.fillRect(x-4,y-2,8,1);
+  if(p.me){ctx.fillStyle='rgba(255,241,214,.5)';ctx.fillRect(x-7,y,14,1);ctx.fillRect(x-6,y+1,12,1)}
+  const img=champImg(p.sp,walk);
+  ctx.save();ctx.translate(x,y-22+bob);if(p.face<0){ctx.scale(-1,1);ctx.drawImage(img,-17,0)}else ctx.drawImage(img,-9,0);ctx.restore();
+  if(p.sp.generic){text(ctx,'?',x-1,y-28+bob,'#ffe9c4')}
+}
+function drawNames(p,ox,oy){
+  const x=Math.round(p.x-ox),y=Math.round(p.y-oy);
+  const nick=p.nick||'?',w=textW(nick);
+  text(ctx,nick,x-Math.round(w/2)+1,y+4,'#2a1c1a');text(ctx,nick,x-Math.round(w/2),y+3,p.me?'#ffd66b':'#fff6e0');
+  if(p.tag){const t='#'+p.tag,w2=textW(t);text(ctx,t,x-Math.round(w2/2)+1,y+11,'#2a1c1a');text(ctx,t,x-Math.round(w2/2),y+10,'#b9a98f')}
+}
+function glow(x,y,r,col,a){for(let k=1;k<=4;k++)disc(ctx,x,y,Math.round(r*k/4),`rgba(${col},${a})`,Math.round(r*k/4*.8))}
+function flame(cx,cy,w,t){for(let i=-w;i<=w;i++){const h=3+Math.round(Math.sin(t*10+i*1.7)*1.5)+(w-Math.abs(i));R(ctx,cx+i*2-1,cy-h,2,h,'#e0481f')}for(let i=-1;i<=1;i++){const h=2+Math.round(Math.sin(t*13+i*2.1)*1.2)+(1-Math.abs(i))*2;R(ctx,cx+i*2-1,cy-h,2,h,'#ff9a2a')}R(ctx,cx-1,cy-3,2,3,'#ffe27a')}
+function draw(){
+  ctx.imageSmoothingEnabled=false;const ox=Math.round(camX),oy=Math.round(camY);
+  ctx.fillStyle='#1c1417';ctx.fillRect(0,0,VW,VH);ctx.drawImage(ground,-ox,-oy);
+  flame(120-ox,48-oy,3,T);[[60,34],[180,34]].forEach(([x,y],i)=>{R(ctx,x-ox-1,y-oy,3,8,'#3a2a24');R(ctx,x-ox-2,y-oy-1,5,2,'#6b4226');flame(x-ox,y-oy-1,1,T+i)});
+  const items=props.concat(pens.map(p=>({y:p.y,draw:(ox,oy)=>drawPen(p,ox,oy)})));
+  items.sort((a,b)=>a.y-b.y).forEach(i=>i.draw(ox,oy));
+  ctx.fillStyle='rgba(60,30,20,.14)';ctx.fillRect(0,0,VW,VH);
+  ctx.globalCompositeOperation='lighter';const f=Math.sin(T*9)*.01+Math.sin(T*23)*.01;
+  glow(120-ox,46-oy,56,'255,150,50',.08+f);glow(60-ox,32-oy,24,'255,170,70',.06);glow(180-ox,32-oy,24,'255,170,70',.06);
+  ctx.globalCompositeOperation='source-over';
+  pens.forEach(p=>drawNames(p,ox,oy));pens.forEach(p=>drawBubble(p,ox,oy));
+}
+
+/* ================= update ================= */
+const keys={};
+function step(p,dx,dy){const nx=p.x+dx,ny=p.y+dy,stuck=blocked(p.x,p.y);let m=false;
+  if((stuck||!blocked(nx,p.y))&&nx>B.x1&&nx<B.x2){p.x=nx;m=true}if((stuck||!blocked(p.x,ny))&&ny>B.y1&&ny<B.y2){p.y=ny;m=true}return m}
+function update(dt){
+  T+=dt;
+  const kx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),ky=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);
+  if(kx||ky){const l=Math.hypot(kx,ky);me.tx=clamp(me.x+kx/l*20,B.x1,B.x2);me.ty=clamp(me.y+ky/l*20,B.y1,B.y2);me.moving=true}
+  for(const p of pens){
+    if(p.remote){
+      const dx=p.rx-p.x,dy=p.ry-p.y,d=Math.hypot(dx,dy);
+      if(d>70){p.x=p.rx;p.y=p.ry;p.moving=false}else if(d>.4){const k=Math.min(1,dt*7);p.x+=dx*k;p.y+=dy*k;p.moving=true;p.ft+=dt;if(Math.abs(dx)>.3)p.face=dx>0?1:-1;p.back=dy<-Math.abs(dx)}else p.moving=false;
+      continue;
+    }
+    if(p.bot){
+      if(T>p.nw){p.tx=rnd(B.x1+10,B.x2-10);p.ty=rnd(B.y1+6,B.y2);p.moving=true;p.nw=T+rnd(3,8)}
+      if(T>p.ns){say(p,pick(BOT_LINES));log(p.nick,p.tag,'…');p.ns=T+rnd(6,14)}
+    }
+    if(p.moving){
+      const dx=p.tx-p.x,dy=p.ty-p.y,d=Math.hypot(dx,dy),sp=(p.me?44:26)*dt;
+      if(d<=sp){p.x=p.tx;p.y=p.ty;p.moving=false}else if(step(p,dx/d*sp,dy/d*sp)){p.ft+=dt;if(Math.abs(dx)>Math.abs(dy)*.5)p.face=dx>0?1:-1;p.back=dy<-Math.abs(dx)}else p.moving=false;
+    }
+  }
+  const cl=(v,world,view)=>view>=world?(world-view)/2:clamp(v,0,world-view);
+  const tx=cl(me.x-VW/2,WW,VW),ty=cl(me.y-(VH-barH/P)/2-4,WH,VH);
+  camX+=(tx-camX)*Math.min(1,dt*5);camY+=(ty-camY)*Math.min(1,dt*5);
+  netTick();
+}
+let last=performance.now();
+function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;update(dt);draw();requestAnimationFrame(loop)}
+
+/* ================= input ================= */
+let down=false;const inp=$('msg');
+function aim(e){const r=cv.getBoundingClientRect();me.tx=clamp((e.clientX-r.left)/P+Math.round(camX),B.x1,B.x2);me.ty=clamp((e.clientY-r.top)/P+Math.round(camY),B.y1,B.y2);me.moving=true}
+cv.addEventListener('pointerdown',e=>{e.preventDefault();down=true;cv.setPointerCapture(e.pointerId);aim(e);inp.blur()});
+cv.addEventListener('pointermove',e=>{if(down)aim(e)});
+cv.addEventListener('pointerup',()=>down=false);cv.addEventListener('pointercancel',()=>down=false);
+addEventListener('keydown',e=>{
+  if(document.activeElement&&document.activeElement.tagName==='INPUT'){if(e.key==='Escape')document.activeElement.blur();return}
+  if(e.key==='Enter'){inp.focus();e.preventDefault();return}
+  keys[e.key.toLowerCase()]=true;
+});
+addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
+let toastT;function toast(s){const e=$('toast');e.textContent=s;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),3200)}
+
+/* ================= chat log ================= */
+const logEl=$('log');let logLines=0;
+function log(nick,tag,text,sys){
+  const d=document.createElement('div');
+  if(sys){d.className='sys';d.textContent=text}
+  else d.innerHTML='<b>'+esc(nick)+'</b>'+(tag?' <i>#'+esc(tag)+'</i>':'')+': '+esc(text);
+  logEl.appendChild(d);if(++logLines>80){logEl.firstChild.remove();logLines--}
+  logEl.scrollTop=logEl.scrollHeight;
+}
+logEl.addEventListener('click',()=>{logEl.classList.toggle('min');logEl.scrollTop=logEl.scrollHeight});
+
+/* ================= room, identity and networking ================= */
+const SESS=Math.random().toString(36).slice(2,8);
+let room='',sb=null,ch=null,ready=false,lastSend=0,wasMoving=false,trackedKey='',lastTrack=0,lastSay=0,remotes={},demo=false;
+const params=new URLSearchParams(location.search);
+function parseId(s){s=s.trim();const i=s.lastIndexOf('#');let n=i>=0?s.slice(0,i):s,t=i>=0?s.slice(i+1):'';n=n.trim().replace(/\s+/g,' ').slice(0,16);t=t.trim().replace(/[^\w]/g,'').slice(0,5);return{nick:n,tag:t}}
+function presence(){return{n:me.nick,t:me.tag,c:me.sp.generic?null:me.sp.name,g:me.sp.tags,x:Math.round(me.x),y:Math.round(me.y)}}
+function applyInfo(p,m){p.nick=m.n||'?';p.tag=m.t||'';p.sp=m.c?specOf(m.c,m.g):GENERIC}
+function joinRoom(){
+  if(!window.supabase||params.has('demo')){startDemo();return}
+  try{sb=supabase.createClient('https://fczilrvskposjeerdzea.supabase.co','sb_publishable_Z-TRk95VNf0-pgXZqpSiMA_eANDNxX3',{realtime:{params:{eventsPerSecond:10}}})}catch(e){startDemo();return}
+  ch=sb.channel('lobby-'+room,{config:{presence:{key:SESS},broadcast:{self:false}}});
+  ch.on('presence',{event:'sync'},syncRemotes)
+    .on('broadcast',{event:'pos'},({payload:p})=>{const r=p&&remotes[p.k];if(r){r.rx=+p.x;r.ry=+p.y;if(p.f)r.face=p.f}})
+    .on('broadcast',{event:'say'},({payload:p})=>{const r=p&&remotes[p.k];if(r&&p.t){const t=String(p.t).slice(0,56);say(r,t);log(r.nick,r.tag,t)}})
+    .subscribe(async st=>{
+      if(st==='SUBSCRIBED'){ready=true;await ch.track(presence());lastTrack=T;log('','','Connected to room '+room+'. Share the link to invite people.',true)}
+      else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'){ready=false;if(!demo&&!Object.keys(remotes).length){toast('Could not reach the server. Showing a demo lounge');startDemo()}}
+    });
+  setTimeout(()=>{if(!ready&&!demo){toast('Could not reach the server. Showing a demo lounge');startDemo()}},9000);
+}
+function syncRemotes(){
+  const st=ch.presenceState(),alive=new Set();
+  for(const key in st){
+    if(key===SESS)continue;const m=st[key][st[key].length-1];if(!m)continue;alive.add(key);
+    let p=remotes[key];
+    if(!p){p=newPen(m.x,m.y);p.remote=true;p.key=key;remotes[key]=p;pens.push(p);applyInfo(p,m);log('','',p.nick+(p.tag?' #'+p.tag:'')+' joined',true)}
+    else{const before=p.sp.name;applyInfo(p,m);if(!p.moving){p.rx=m.x;p.ry=m.y}}
+  }
+  for(const key in remotes)if(!alive.has(key)){const p=remotes[key];log('','',p.nick+' left',true);const i=pens.indexOf(p);if(i>=0)pens.splice(i,1);delete remotes[key]}
+  $('pcount').textContent=pens.length;if(openSheet==='players')renderSheet();
+}
+function netTick(){
+  if(!ready||!ch)return;
+  if((me.moving&&T-lastSend>.33)||(wasMoving&&!me.moving)){lastSend=T;Promise.resolve(ch.send({type:'broadcast',event:'pos',payload:{k:SESS,x:Math.round(me.x*10)/10,y:Math.round(me.y*10)/10,f:me.face}})).catch(()=>{})}
+  wasMoving=me.moving;
+  if(!me.moving&&T-lastTrack>1){const k=Math.round(me.x)+','+Math.round(me.y)+me.sp.name+me.nick+me.tag;if(k!==trackedKey){trackedKey=k;lastTrack=T;ch.track(presence())}}
+}
+function sendSay(t){if(ready&&ch)Promise.resolve(ch.send({type:'broadcast',event:'say',payload:{k:SESS,t}})).catch(()=>{})}
+$('bar').addEventListener('submit',e=>{
+  e.preventDefault();const t=inp.value.trim().slice(0,56);inp.value='';inp.blur();if(!t)return;
+  if(T-lastSay<.7)return;lastSay=T;
+  say(me,t);log(me.nick,me.tag,t);sendSay(t);
+});
+
+/* ---- demo mode (no server): a few made-up regulars so the lounge is not empty ---- */
+const BOT_LINES=['Anyone up for a ranked game?','Queue pop soon!','I will take mid','gl hf everyone','Waiting on the lobby...','Support main here','Who wants to duo?','Let me pick first!'];
+function startDemo(){
+  if(demo)return;demo=true;ready=false;
+  const names=[['Mossback','EUW'],['PixelFox','1337'],['Nightowl','NA1'],['Cinder','0042'],['Tiny Tim','KR1']];
+  names.forEach(([n,t],i)=>{const p=newPen(rnd(30,210),rnd(70,130));p.bot=true;p.nick=n;p.tag=t;p.nw=rnd(1,4);p.ns=rnd(2,7);const c=CHAMPS.length?pick(CHAMPS):null;p.sp=c?specOf(c.name,c.tags):specOf(['Ahri','Garen','Jinx','Lux','Thresh'][i],[['Mage','Assassin'],['Fighter','Tank'],['Marksman'],['Mage','Support'],['Support','Tank']][i]);pens.push(p)});
+  $('pcount').textContent=pens.length;log('','','Demo lounge: these regulars are not real players.',true);
+}
+
+/* ================= champion picker and players list ================= */
+let openSheet=null,filter='All',query='';
+const CLASSES=['All','Fighter','Tank','Mage','Assassin','Marksman','Support'];
+function setChamp(name,tags){
+  me.sp=name?specOf(name,tags):GENERIC;try{localStorage.setItem('lobby.champ',JSON.stringify(name?{name,tags}:null))}catch(e){}
+  $('champBtn').textContent=name||'Pick champion';lastTrack=0;trackedKey='';if(ready&&ch)ch.track(presence());
+  log('','',name?'You picked '+name:'You are a summoner again',true);
+}
+function renderSheet(){
+  const s=$('sheet');if(!openSheet){s.hidden=true;return}s.hidden=false;
+  if(openSheet==='players'){
+    s.innerHTML='<h3>In this lounge ('+pens.length+')</h3>';
+    pens.forEach(p=>{const d=document.createElement('div');d.className='plr';const c=mkc(18,24);c.getContext('2d').drawImage(champImg(p.sp,0),0,0);d.appendChild(c);
+      const g=document.createElement('div');g.className='g';g.innerHTML=esc(p.nick||'?')+(p.tag?' <small>#'+esc(p.tag)+'</small>':'')+'<br><small>'+(p.sp.generic?'No champion yet':esc(p.sp.name)+' · '+esc(p.sp.tags.join(' / ')))+'</small>';d.appendChild(g);s.appendChild(d)});
+    return;
+  }
+  const keep=document.activeElement&&document.activeElement.id==='q'?document.activeElement.selectionStart:null;
+  s.innerHTML='<h3>Pick your champion</h3><input class="fi" id="q" placeholder="Search…" autocomplete="off" value="'+esc(query)+'"><div class="chips" id="chips"></div><div class="grid" id="grid"></div>';
+  const chips=$('chips');
+  CLASSES.forEach(c=>{const b=document.createElement('button');b.type='button';b.textContent=c;if(c===filter)b.className='sel';b.onclick=()=>{filter=c;renderSheet()};chips.appendChild(b)});
+  const none=document.createElement('button');none.type='button';none.textContent='No champion';none.onclick=()=>{setChamp(null);openSheet=null;renderSheet()};chips.appendChild(none);
+  const grid=$('grid'),q=query.trim().toLowerCase();
+  const list=CHAMPS.filter(c=>(filter==='All'||c.tags.includes(filter))&&(!q||c.name.toLowerCase().includes(q)));
+  if(!champsReady&&!CHAMPS.length)grid.innerHTML='<small>Loading champions…</small>';
+  list.forEach(c=>{const b=document.createElement('button');b.type='button';if(me.sp.name===c.name)b.className='on';
+    const cv2=mkc(18,24);cv2.getContext('2d').drawImage(champImg(specOf(c.name,c.tags),0),0,0);b.appendChild(cv2);
+    b.appendChild(document.createTextNode(c.name));const sm=document.createElement('small');sm.textContent=c.tags.join(' / ');b.appendChild(sm);
+    b.onclick=()=>{setChamp(c.name,c.tags);openSheet=null;renderSheet()};grid.appendChild(b)});
+  if(champsReady&&!list.length){const custom=document.createElement('div');custom.innerHTML='<small>Not listed? Use your own name:</small>';const row=document.createElement('div');row.className='row';
+    CLASSES.slice(1).forEach(cl=>{const b=document.createElement('button');b.type='button';b.textContent=cl;b.style.minHeight='32px';b.onclick=()=>{const n=query.trim().slice(0,16);if(n){setChamp(n,[cl]);openSheet=null;renderSheet()}};row.appendChild(b)});custom.appendChild(row);grid.appendChild(custom)}
+  const qi=$('q');qi.oninput=()=>{query=qi.value;renderSheet()};if(keep!==null){qi.focus();qi.setSelectionRange(keep,keep)}
+}
+$('champBtn').onclick=()=>{openSheet=openSheet==='champ'?null:'champ';renderSheet()};
+$('plist').onclick=()=>{openSheet=openSheet==='players'?null:'players';renderSheet()};
+$('copy').onclick=async()=>{
+  const url=location.origin+location.pathname+'#'+room;
+  try{await navigator.clipboard.writeText(url);toast('Invite link copied. Paste it in your lobby chat')}catch(e){prompt('Copy this invite link:',url)}
+};
+
+/* ================= start ================= */
+function enter(idText){
+  const id=parseId(idText);if(id.nick.length<2)return 'Use a name with at least 2 characters';
+  try{localStorage.setItem('lobby.id',idText.trim())}catch(e){}
+  me.nick=id.nick;me.tag=id.tag;
+  const h=location.hash.replace('#','').toLowerCase().replace(/[^a-z0-9-]/g,'').slice(0,24);
+  room=h.length>=3?h:Math.random().toString(36).slice(2,8);
+  if(h!==room)history.replaceState(null,'','#'+room);
+  $('room').textContent='Room '+room;
+  $('gate').style.display='none';
+  try{const c=JSON.parse(localStorage.getItem('lobby.champ')||'null');if(c)setChamp(c.name,c.tags)}catch(e){}
+  joinRoom();
+  toast(h===room?'Joined room '+room:'New room '+room+'. Copy the invite link and share it');
+  return '';
+}
+$('gform').addEventListener('submit',e=>{e.preventDefault();const err=enter($('gid').value);$('gerr').textContent=err});
+try{$('gid').value=localStorage.getItem('lobby.id')||''}catch(e){}
+resize();drawRoom();
+// make the unused scrollbar-free canvas start centred
+camX=0;camY=0;
+loadChamps().then(()=>{if(params.has('sprites'))showSprites()});
+requestAnimationFrame(loop);
+
+/* developer view: ?sprites shows every generated character */
+function showSprites(){
+  $('gate').style.display='none';const s=$('sheet');s.hidden=false;s.style.maxHeight='90vh';s.style.bottom='5vh';
+  s.innerHTML='<h3>'+CHAMPS.length+' generated characters</h3>';const g=document.createElement('div');g.className='grid';s.appendChild(g);
+  CHAMPS.forEach(c=>{const b=document.createElement('div');b.style.cssText='display:flex;flex-direction:column;align-items:center;font-size:10px';const cc=mkc(18,24);cc.getContext('2d').drawImage(champImg(specOf(c.name,c.tags),0),0,0);cc.style.cssText='width:54px;height:72px;image-rendering:pixelated';b.appendChild(cc);b.appendChild(document.createTextNode(c.name));const sm=document.createElement('small');sm.textContent=c.tags.join('/');b.appendChild(sm);g.appendChild(b)});
+}
+</script>
+</body>
+</html>
