@@ -1,6 +1,6 @@
 # Lobby Lounge
 
-A free illustrated chat room for people waiting in a game lobby. Share the room link, enter a Riot ID (`Name#TAG`), choose your lane and your character appears with your nickname and tag. Walk around a tiny three-lane arena (an original map, not a copy of any game's) and chat in speech bubbles. No sign-up.
+A free illustrated chat room for people waiting in a game lobby. Share the room link, enter a Riot ID (`Name#TAG`), choose your lane and your player token appears with your nickname and tag. Walk around a tiny three-lane arena (an original map, not a copy of any game's) and chat in speech bubbles. No sign-up.
 
 Fan project. Not affiliated with or endorsed by Riot Games. Nicknames are not verified.
 
@@ -10,7 +10,7 @@ Single file, no build step: open `index.html` (or serve the folder with `py -m h
 
 - **Rooms**: the room code is the part after `#` in the address. Opening the page without one creates a new room; use *Copy invite link* to share it.
 - **Real time**: Supabase Realtime (presence + broadcast) on one channel per room. Nothing is stored: no accounts, no database, no chat history on the server.
-- **Lanes**: Top, Jungle, Mid, ADC, Support or Fill. Each has its own colour and emblem; the nickname varies skin and hair.
+- **Lanes**: Top, Jungle, Mid, ADC, Support or Fill. Each has its own colour and emblem token.
 - Add `?demo` for an offline lounge with made-up regulars.
 
 ## Notes

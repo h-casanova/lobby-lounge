@@ -86,8 +86,6 @@ function shade(hex,f){const n=parseInt(hex.slice(1),16);let r=n>>16,g=(n>>8)&255
 const FONT='Inter,"Segoe UI Variable","Segoe UI",system-ui,sans-serif';
 
 /* ================= original characters, one colour and emblem per lane ================= */
-const SKINS=['#fbdcc4','#eab893','#c98e63','#94603c','#6b4226'];
-const HAIRS=['#2b1d1a','#5a3622','#a8572a','#d9a441','#c9482d','#e9e9ee','#3b6aa8','#8e59c4','#3f8f6a','#2f3548'];
 const LANES={
   top:    {label:'Top',    col:'#ef6b5e'},
   jungle: {label:'Jungle', col:'#4cc778'},
@@ -96,7 +94,7 @@ const LANES={
   support:{label:'Support',col:'#3ccfc4'},
   fill:   {label:'Fill',   col:'#9aa6bf'}
 };
-function laneSpec(lane,nick){const h=strHash(nick||'?');return{lane,col:LANES[lane].col,skin:SKINS[h%5],hair:HAIRS[(h>>>4)%HAIRS.length],style:(h>>>9)%3}}
+function laneSpec(lane){return{lane,col:LANES[lane].col}}
 function emblem(g,lane){ // 5 units wide, centred on 0,0
   g.fillStyle=g.strokeStyle='#fff';g.lineWidth=.7;g.lineCap=g.lineJoin='round';g.beginPath();
   if(lane==='top'){g.moveTo(0,-1.8);g.lineTo(1.6,-1.1);g.quadraticCurveTo(1.5,1,0,1.9);g.quadraticCurveTo(-1.5,1,-1.6,-1.1);g.closePath();g.fill()}
@@ -106,28 +104,17 @@ function emblem(g,lane){ // 5 units wide, centred on 0,0
   else if(lane==='support'){g.lineWidth=1.1;g.moveTo(0,-1.5);g.lineTo(0,1.5);g.moveTo(-1.5,0);g.lineTo(1.5,0);g.stroke()}
   else{for(const x of[-1.4,0,1.4]){g.moveTo(x+.45,0);g.arc(x,0,.45,0,7)}g.fill()}
 }
-/* draws a character about 19 units tall with its feet at 0,0 */
-function paintAvatar(g,sp,walk,face){
-  g.save();g.scale(face||1,1);
-  const step=walk?Math.sin(walk*13):0,bob=walk?-Math.abs(step)*.8:0,ell=(x,y,rx,ry,c)=>{g.fillStyle=c;g.beginPath();g.ellipse(x,y,rx,ry,0,0,Math.PI*2);g.fill()};
-  const box=(x,y,w,h,r,c)=>{g.fillStyle=c;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()};
-  ell(0,0,5.5,1.7,'rgba(0,0,0,.28)');
-  box(-2.9,-4+Math.min(0,step*1.4),2.4,3.8,1.2,'#252c42');box(.5,-4+Math.min(0,-step*1.4),2.4,3.8,1.2,'#252c42');
-  g.translate(0,bob);
-  const grad=g.createLinearGradient(0,-11,0,-3);grad.addColorStop(0,shade(sp.col,.18));grad.addColorStop(1,shade(sp.col,-.25));
-  box(-5.6,-9.8,2.2,5,1.1,shade(sp.col,-.15));box(3.4,-9.8,2.2,5,1.1,shade(sp.col,-.15));
-  ell(-4.5,-4.9,1.1,1.1,sp.skin);ell(4.5,-4.9,1.1,1.1,sp.skin);
-  box(-4.2,-10.8,8.4,8,[4,4,2.6,2.6],grad);
-  g.save();g.translate(0,-6.4);g.scale(.85,.85);emblem(g,sp.lane);g.restore();
-  if(sp.style===1)box(-4.8,-18.6,9.6,9.6,[4.8,4.8,2,2],sp.hair);
-  ell(0,-14.3,4.4,4.4,sp.skin);
-  g.fillStyle=sp.hair;g.beginPath();g.ellipse(0,-15,4.7,4.3,0,Math.PI*.98,Math.PI*2.02);g.quadraticCurveTo(1.5,-16.4,-4.7,-14.2);g.fill();
-  if(sp.style===2)ell(2.6,-18.8,1.9,1.9,sp.hair);
-  ell(-.9,-13.7,.6,.75,'#1d2133');ell(2,-13.7,.6,.75,'#1d2133');
-  g.strokeStyle='rgba(120,50,40,.7)';g.lineWidth=.45;g.lineCap='round';g.beginPath();g.arc(.6,-12.3,1,.25*Math.PI,.75*Math.PI);g.stroke();
-  g.restore();
+/* a player token: a lane-coloured disc with its emblem, pointing at the spot (0,0) where the player stands */
+function paintAvatar(g,sp,walk){
+  const hop=walk?Math.abs(Math.sin(walk*11))*1.6:0,cy=-10-hop;
+  g.fillStyle='rgba(0,0,0,.3)';g.beginPath();g.ellipse(0,0,4.2-hop*.6,1.4,0,0,Math.PI*2);g.fill();
+  const grad=g.createLinearGradient(0,cy-7,0,cy+7);grad.addColorStop(0,shade(sp.col,.22));grad.addColorStop(1,shade(sp.col,-.22));
+  g.fillStyle='#fff';g.beginPath();g.moveTo(-3.6,cy+6);g.lineTo(0,-1-hop);g.lineTo(3.6,cy+6);g.fill();
+  g.beginPath();g.arc(0,cy,7.6,0,Math.PI*2);g.fill();
+  g.fillStyle=grad;g.beginPath();g.arc(0,cy,6.5,0,Math.PI*2);g.fill();
+  g.save();g.translate(0,cy);g.scale(2,2);emblem(g,sp.lane);g.restore();
 }
-function avatarCanvas(sp){const c=mkc(132,156),g=c.getContext('2d');g.translate(66,146);g.scale(7,7);paintAvatar(g,sp,0,1);return c}
+function avatarCanvas(sp){const c=mkc(132,156),g=c.getContext('2d');g.translate(66,146);g.scale(7.6,7.6);paintAvatar(g,sp,0);return c}
 
 /* ================= size and scene ================= */
 const cv=$('c'),ctx=cv.getContext('2d'),ui=$('ui');
@@ -171,7 +158,7 @@ function goSpawn(lane){const[x,y]=SPAWN[lane];me.x=me.tx=x+Math.round(rnd(-5,5))
 
 /* ================= pens (players) ================= */
 const pens=[];
-function newPen(x,y){return{x,y,tx:x,ty:y,rx:x,ry:y,moving:false,face:1,back:false,ft:0,bubble:null,nick:'',tag:'',lane:'fill',sp:laneSpec('fill','')}}
+function newPen(x,y){return{x,y,tx:x,ty:y,rx:x,ry:y,moving:false,face:1,back:false,ft:0,bubble:null,nick:'',tag:'',lane:'fill',sp:laneSpec('fill')}}
 const me=newPen(96,98);me.me=true;pens.push(me);
 let T=0,camX=0,camY=0;
 
@@ -210,7 +197,7 @@ function draw(){
   const byDepth=[...pens].sort((a,b)=>a.y-b.y);
   byDepth.forEach(p=>{ctx.save();ctx.translate((p.x-camX)*S,(p.y-camY)*S);ctx.scale(S,S);
     if(p.me){ctx.strokeStyle='#6fe3d9';ctx.lineWidth=.7;ctx.beginPath();ctx.ellipse(0,0,7,2.6,0,0,7);ctx.stroke()}
-    paintAvatar(ctx,p.sp,p.moving?p.ft+.01:0,p.face);ctx.restore()});
+    paintAvatar(ctx,p.sp,p.moving?p.ft+.01:0);ctx.restore()});
   byDepth.forEach(drawName);byDepth.forEach(drawBubble);
 }
 
@@ -276,7 +263,7 @@ let room='',sb=null,ch=null,ready=false,lastSend=0,wasMoving=false,trackedKey=''
 const params=new URLSearchParams(location.search);
 function parseId(s){s=s.trim();const i=s.lastIndexOf('#');let n=i>=0?s.slice(0,i):s,t=i>=0?s.slice(i+1):'';n=n.trim().replace(/\s+/g,' ').slice(0,16);t=t.trim().replace(/[^\w]/g,'').slice(0,5);return{nick:n,tag:t}}
 function presence(){return{n:me.nick,t:me.tag,l:me.lane,x:Math.round(me.x),y:Math.round(me.y)}}
-function applyInfo(p,m){p.nick=String(m.n||'?').slice(0,16);p.tag=String(m.t||'').slice(0,5);p.lane=Object.hasOwn(LANES,m.l)?m.l:'fill';p.sp=laneSpec(p.lane,p.nick)}
+function applyInfo(p,m){p.nick=String(m.n||'?').slice(0,16);p.tag=String(m.t||'').slice(0,5);p.lane=Object.hasOwn(LANES,m.l)?m.l:'fill';p.sp=laneSpec(p.lane)}
 function joinRoom(){
   if(!window.supabase||params.has('demo')){startDemo();return}
   try{sb=supabase.createClient('https://fczilrvskposjeerdzea.supabase.co','sb_publishable_Z-TRk95VNf0-pgXZqpSiMA_eANDNxX3',{realtime:{params:{eventsPerSecond:10}}})}catch(e){startDemo();return}
@@ -319,20 +306,20 @@ const BOT_LINES=['Anyone up for a ranked game?','Queue pop soon!','I will take m
 function startDemo(){
   if(demo)return;demo=true;ready=false;
   const names=[['Mossback','EUW'],['PixelFox','1337'],['Nightowl','NA1'],['Cinder','0042'],['Tiny Tim','KR1']];
-  names.forEach(([n,t],i)=>{const p=newPen(rnd(30,210),rnd(70,130));p.bot=true;p.nick=n;p.tag=t;p.nw=rnd(1,4);p.ns=rnd(2,7);p.lane=['top','jungle','mid','adc','support'][i];[p.x,p.y]=SPAWN[p.lane];p.tx=p.x;p.ty=p.y;p.sp=laneSpec(p.lane,n);pens.push(p)});
+  names.forEach(([n,t],i)=>{const p=newPen(rnd(30,210),rnd(70,130));p.bot=true;p.nick=n;p.tag=t;p.nw=rnd(1,4);p.ns=rnd(2,7);p.lane=['top','jungle','mid','adc','support'][i];[p.x,p.y]=SPAWN[p.lane];p.tx=p.x;p.ty=p.y;p.sp=laneSpec(p.lane);pens.push(p)});
   $('pcount').textContent=pens.length;log('','','Demo lounge: these regulars are not real players.',true);
 }
 
 /* ================= lane picker and players list ================= */
 let openSheet=null,gateLane=null;
 function setLane(lane){
-  me.lane=lane;me.sp=laneSpec(lane,me.nick);try{localStorage.setItem('lobby.lane',lane)}catch(e){}
+  me.lane=lane;me.sp=laneSpec(lane);try{localStorage.setItem('lobby.lane',lane)}catch(e){}
   $('laneBtn').textContent=LANES[lane].label;lastTrack=0;trackedKey='';if(ready&&ch)ch.track(presence());
 }
 function laneButtons(box,selected,onPick){
   box.innerHTML='';
   Object.keys(LANES).forEach(k=>{const b=document.createElement('button');b.type='button';if(k===selected)b.className='on';b.setAttribute('aria-pressed',k===selected);
-    b.appendChild(avatarCanvas(laneSpec(k,'')));b.appendChild(document.createTextNode(LANES[k].label));b.onclick=()=>onPick(k);box.appendChild(b)});
+    b.appendChild(avatarCanvas(laneSpec(k)));b.appendChild(document.createTextNode(LANES[k].label));b.onclick=()=>onPick(k);box.appendChild(b)});
 }
 function gatePick(k){gateLane=k;$('gerr').textContent='';laneButtons($('glanes'),k,gatePick)}
 function renderSheet(){
