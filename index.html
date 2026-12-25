@@ -72,6 +72,7 @@
   </form>
   <small>Use the same name as in the client. It is remembered on this device, so next time you go straight in.</small>
   <small>Fan project. Not affiliated with or endorsed by Riot Games. Names are not verified.</small>
+  <small>Your country, guessed from your IP, is shown next to your name. Your IP is not shown to anyone.</small>
 </div></div>
 <script>
 /* ================= utils ================= */
@@ -166,7 +167,7 @@ function goSpawn(lane){const[x,y]=SPAWN[lane];me.x=me.tx=x+Math.round(rnd(-5,5))
 
 /* ================= pens (players) ================= */
 const pens=[];
-function newPen(x,y){return{x,y,tx:x,ty:y,rx:x,ry:y,moving:false,face:1,back:false,ft:0,bubble:null,nick:'',tag:'',lane:'mid',sp:laneSpec('mid')}}
+function newPen(x,y){return{x,y,tx:x,ty:y,rx:x,ry:y,moving:false,face:1,back:false,ft:0,bubble:null,nick:'',tag:'',cc:'',lane:'mid',sp:laneSpec('mid')}}
 const me=newPen(96,98);me.me=true;pens.push(me);
 let T=0,camX=0,camY=0;
 
@@ -194,9 +195,11 @@ function drawName(p){
   const f=clamp(S*3,11,14),x=(p.x-camX)*S,y=(p.y-camY+2.5)*S,nick=p.nick||'?',tag=p.tag?' #'+p.tag:'';
   ctx.textBaseline='middle';ctx.textAlign='left';
   ctx.font='600 '+f+'px '+FONT;const a=ctx.measureText(nick).width;ctx.font='400 '+(f-2)+'px '+FONT;const b=ctx.measureText(tag).width;
-  const w=a+b+f+14,h=f+7;rr(x-w/2,y,w,h,h/2,p.me?'rgba(55,208,196,.3)':'rgba(10,14,30,.7)');
+  const flag=p.cc?flagImg(p.cc):null,ready_=flag&&flag.complete&&flag.naturalWidth,fh=f-1,fw=ready_?fh*flag.naturalWidth/flag.naturalHeight:0,gap=ready_?fw+5:0;
+  const w=a+b+f+14+gap,h=f+7;rr(x-w/2,y,w,h,h/2,p.me?'rgba(55,208,196,.3)':'rgba(10,14,30,.7)');
   ctx.fillStyle=LANES[p.lane].col;ctx.beginPath();ctx.arc(x-w/2+9,y+h/2,3.5,0,7);ctx.fill();
-  const tx=x-w/2+16;ctx.font='600 '+f+'px '+FONT;ctx.fillStyle='#fff';ctx.fillText(nick,tx,y+h/2+.5);
+  if(ready_)ctx.drawImage(flag,x-w/2+16,y+(h-fh)/2,fw,fh);
+  const tx=x-w/2+16+gap;ctx.font='600 '+f+'px '+FONT;ctx.fillStyle='#fff';ctx.fillText(nick,tx,y+h/2+.5);
   ctx.font='400 '+(f-2)+'px '+FONT;ctx.fillStyle='#aab4d0';ctx.fillText(tag,tx+a,y+h/2+.5);
 }
 function draw(){
@@ -270,8 +273,8 @@ const SESS=Math.random().toString(36).slice(2,8);
 let room='',sb=null,ch=null,ready=false,lastSend=0,wasMoving=false,trackedKey='',lastTrack=0,lastSay=0,remotes={},demo=false;
 const params=new URLSearchParams(location.search);
 function parseId(s){s=s.trim();const i=s.lastIndexOf('#');let n=i>=0?s.slice(0,i):s,t=i>=0?s.slice(i+1):'';n=n.trim().replace(/\s+/g,' ').slice(0,16);t=t.trim().replace(/[^\w]/g,'').slice(0,5);return{nick:n,tag:t}}
-function presence(){return{n:me.nick,t:me.tag,l:me.lane,x:Math.round(me.x),y:Math.round(me.y)}}
-function applyInfo(p,m){p.nick=String(m.n||'?').slice(0,16);p.tag=String(m.t||'').slice(0,5);p.lane=Object.hasOwn(LANES,m.l)?m.l:'mid';p.sp=laneSpec(p.lane)}
+function presence(){return{n:me.nick,t:me.tag,l:me.lane,c:me.cc,x:Math.round(me.x),y:Math.round(me.y)}}
+function applyInfo(p,m){p.nick=String(m.n||'?').slice(0,16);p.tag=String(m.t||'').slice(0,5);p.lane=Object.hasOwn(LANES,m.l)?m.l:'mid';p.sp=laneSpec(p.lane);p.cc=validCc(m.c)}
 function joinRoom(){
   if(!window.supabase||params.has('demo')){startDemo();return}
   try{sb=supabase.createClient('https://fczilrvskposjeerdzea.supabase.co','sb_publishable_Z-TRk95VNf0-pgXZqpSiMA_eANDNxX3',{realtime:{params:{eventsPerSecond:10}}})}catch(e){startDemo();return}
@@ -300,7 +303,7 @@ function netTick(){
   if(!ready||!ch)return;
   if((me.moving&&T-lastSend>.33)||(wasMoving&&!me.moving)){lastSend=T;Promise.resolve(ch.send({type:'broadcast',event:'pos',payload:{k:SESS,x:Math.round(me.x*10)/10,y:Math.round(me.y*10)/10,f:me.face}})).catch(()=>{})}
   wasMoving=me.moving;
-  if(!me.moving&&T-lastTrack>1){const k=Math.round(me.x)+','+Math.round(me.y)+me.lane+me.nick+me.tag;if(k!==trackedKey){trackedKey=k;lastTrack=T;ch.track(presence())}}
+  if(!me.moving&&T-lastTrack>1){const k=Math.round(me.x)+','+Math.round(me.y)+me.lane+me.nick+me.tag+me.cc;if(k!==trackedKey){trackedKey=k;lastTrack=T;ch.track(presence())}}
 }
 function sendSay(t){if(ready&&ch)Promise.resolve(ch.send({type:'broadcast',event:'say',payload:{k:SESS,t}})).catch(()=>{})}
 $('bar').addEventListener('submit',e=>{
@@ -314,9 +317,19 @@ const BOT_LINES=['Anyone up for a ranked game?','Queue pop soon!','I will take m
 function startDemo(){
   if(demo)return;demo=true;ready=false;
   const names=[['Mossback','EUW'],['PixelFox','1337'],['Nightowl','NA1'],['Cinder','0042'],['Tiny Tim','KR1']];
-  names.forEach(([n,t],i)=>{const p=newPen(rnd(30,210),rnd(70,130));p.bot=true;p.nick=n;p.tag=t;p.nw=rnd(1,4);p.ns=rnd(2,7);p.lane=['top','jungle','mid','adc','support'][i];[p.x,p.y]=SPAWN[p.lane];p.tx=p.x;p.ty=p.y;p.sp=laneSpec(p.lane);pens.push(p)});
+  names.forEach(([n,t],i)=>{const p=newPen(rnd(30,210),rnd(70,130));p.bot=true;p.nick=n;p.tag=t;p.nw=rnd(1,4);p.ns=rnd(2,7);p.lane=['top','jungle','mid','adc','support'][i];[p.x,p.y]=SPAWN[p.lane];p.tx=p.x;p.ty=p.y;p.sp=laneSpec(p.lane);p.cc=['ES','FR','DE','PT','KR'][i];pens.push(p)});
   $('pcount').textContent=pens.length;log('','','Demo lounge: these regulars are not real players.',true);
 }
+
+/* ================= country ================= */
+// Each browser looks up only its own country and shares the two-letter code; IP addresses are never sent to other players.
+const flags={};
+function flagImg(cc){if(!flags[cc]){const im=new Image();im.src='https://flagcdn.com/h24/'+cc.toLowerCase()+'.png';flags[cc]=im}return flags[cc]}
+const validCc=c=>typeof c==='string'&&/^[A-Z]{2}$/.test(c)&&c!=='XX'?c:'';
+function countryName(cc){try{return new Intl.DisplayNames(['en'],{type:'region'}).of(cc)}catch(e){return cc}}
+fetch('https://www.cloudflare.com/cdn-cgi/trace').then(r=>r.text()).then(t=>{
+  me.cc=validCc((t.match(/^loc=(\w\w)$/m)||[])[1]);trackedKey='';lastTrack=0;if(ready&&ch)ch.track(presence());
+}).catch(()=>{});
 
 /* ================= lane picker and players list ================= */
 let openSheet=null,gateLane=null;
@@ -339,7 +352,7 @@ function renderSheet(){
   if(openSheet==='players'){
     s.innerHTML='<h3>In this lounge ('+pens.length+')</h3>';
     pens.forEach(p=>{const d=document.createElement('div');d.className='plr';d.appendChild(avatarCanvas(p.sp));
-      const g=document.createElement('div');g.className='g';g.innerHTML=esc(p.nick||'?')+(p.tag?' <small>#'+esc(p.tag)+'</small>':'')+'<br><small>'+LANES[p.lane].label+'</small>';d.appendChild(g);s.appendChild(d)});
+      const g=document.createElement('div');g.className='g';g.innerHTML=esc(p.nick||'?')+(p.tag?' <small>#'+esc(p.tag)+'</small>':'')+'<br><small>'+LANES[p.lane].label+(p.cc?' · <img alt="" height="11" src="'+flagImg(p.cc).src+'"> '+esc(countryName(p.cc)):'')+'</small>';d.appendChild(g);s.appendChild(d)});
     return;
   }
   s.innerHTML='<h3>Your lane</h3><div class="lanes" id="slanes"></div>';

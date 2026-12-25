@@ -17,3 +17,4 @@ Single file, no build step: open `index.html` (or serve the folder with `py -m h
 
 - The Supabase project URL and publishable key in `index.html` are public by design. Never commit a secret / service_role key.
 - Anyone with a room link can join; there is no moderation yet.
+- **Country**: each browser asks Cloudflare (`cdn-cgi/trace`) for its own country and shares only the two-letter code; flags come from flagcdn.com. A VPN changes the result.
