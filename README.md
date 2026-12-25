@@ -10,7 +10,7 @@ Single file, no build step: open `index.html` (or serve the folder with `py -m h
 
 - **Rooms**: the room code is the part after `#` in the address. Opening the page without one creates a new room; use *Copy invite link* to share it.
 - **Real time**: Supabase Realtime (presence + broadcast) on one channel per room. Nothing is stored: no accounts, no database, no chat history on the server.
-- **Lanes**: Top, Jungle, Mid, ADC, Support or Fill. Each has its own colour and emblem token.
+- **Lanes**: Top, Jungle, Mid, ADC or Support. Each has its own colour and emblem token.
 - Add `?demo` for an offline lounge with made-up regulars.
 
 ## Notes
