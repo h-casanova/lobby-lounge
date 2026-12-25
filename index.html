@@ -199,41 +199,18 @@ const ground=mkc(WW,WH),props=[],colliders=[];
 function blocked(x,y){for(const c of colliders){if(c.e){const dx=(x-c.e[0])/c.e[2],dy=(y-c.e[1])/c.e[3];if(dx*dx+dy*dy<1)return true}else if(x>c.x&&x<c.x+c.w&&y>c.y&&y<c.y+c.h)return true}return false}
 function addProp(img,x,y,col){props.push({y,draw:(ox,oy)=>ctx.drawImage(img,Math.round(x-img.width/2-ox),Math.round(y-img.height-oy))});if(col)colliders.push(col)}
 /* An original miniature arena: two camps facing each other, three lanes, a river and woods in between. */
-function img(w,h,fn){const c=mkc(w,h);fn(c.getContext('2d'));return c}
-const treeImg=()=>img(14,19,g=>{R(g,6,13,2,6,'#4a2f20');disc(g,7,9,6,'#1f4a30',6);disc(g,6,7,5,'#2f6a3e',5);disc(g,5,5,2,'#4f8a4a',2)});
-const towerImg=col=>img(12,24,g=>{R(g,2,9,8,15,'#8d8a96');R(g,2,9,2,15,'#a9a6b2');R(g,1,21,10,3,'#5f5c68');R(g,1,8,10,2,'#5f5c68');R(g,3,2,6,6,'#3a2a24');R(g,4,3,4,4,col);R(g,5,4,2,2,'#fff6e0');R(g,4,0,4,2,'#5f5c68')});
-const crystalImg=(col,light)=>img(16,26,g=>{for(let i=0;i<9;i++){R(g,8-Math.ceil(i/1.6),i+1,Math.ceil(i/1.6)*2,1,col);R(g,8-Math.ceil(i/1.6),18-i,Math.ceil(i/1.6)*2,1,col)}R(g,6,6,2,8,light);R(g,2,20,12,3,'#8d8a96');R(g,0,23,16,3,'#5f5c68')});
-const shroomImg=()=>img(9,8,g=>{R(g,3,4,3,4,'#f1e4c8');disc(g,4,3,4,'#b5473c',2);R(g,2,2,1,1,'#fff6e0');R(g,6,3,1,1,'#fff6e0')});
 /* Three lanes (top along the upper-left edges, mid on the diagonal, bot along the lower-right edges),
-   a river on the other diagonal, woods between the lanes and a camp in two opposite corners. */
+   a river on the other diagonal and a base in two opposite corners. Flat on purpose. */
 const TRACKS=[[[22,148],[22,42],[27,30],[40,24],[198,22]],[[22,148],[198,22]],[[22,148],[180,148],[192,142],[198,130],[198,22]]];
 const RIVER=[[-6,2],[22,24],[62,54],[90,66],[110,85],[130,104],[158,116],[198,148],[226,168]];
 const SPAWN={top:[24,58],jungle:[52,98],mid:[92,100],adc:[132,148],support:[172,148],fill:[46,134]};
-const CAMPS=[[52,72],[72,44],[148,126],[168,100]];
-function segDist(x,y,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],t=clamp(((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy),0,1);return Math.hypot(x-a[0]-dx*t,y-a[1]-dy*t)}
-const lineDist=(x,y,l)=>Math.min(...l.slice(1).map((b,i)=>segDist(x,y,l[i],b)));
 function drawRoom(){
   const g=ground.getContext('2d');
-  R(g,0,0,WW,WH,'#4c7442');
-  for(let i=0;i<900;i++){const h=strHash('g'+i);R(g,h%WW,(h>>>9)%WH,2,1,(h>>>20)&1?'#5a8a4c':'#41663a')}
   const trace=(pts,r,col)=>pts.slice(1).forEach((b,i)=>{const a=pts[i],n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/2);for(let k=0;k<=n;k++)disc(g,a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n,r,col)});
-  trace(RIVER,10,'#7fb6b4');trace(RIVER,8,'#357a98');
-  for(let i=0;i<60;i++){const h=strHash('w'+i),x=h%WW,y=(h>>>9)%WH;if(lineDist(x,y,RIVER)<6)R(g,x,y,4,1,'#8fd0dc')}
-  TRACKS.forEach(t=>trace(t,8,'#80603f'));TRACKS.forEach(t=>trace(t,6,'#c4a068'));
-  // stepping stones where the lanes cross the water
-  for(let y=4;y<WH;y+=5)for(let x=4;x<WW;x+=5)if(lineDist(x,y,RIVER)<9&&TRACKS.some(t=>lineDist(x,y,t)<6)){R(g,x-2,y-2,4,4,'#a9a6b2');R(g,x-2,y+1,4,1,'#6f6c78')}
-  [[22,148,'#4a86d9'],[198,22,'#e0822f']].forEach(([x,y,col])=>{disc(g,x,y,22,col,19);disc(g,x,y,19,'#6f7688',16);disc(g,x,y,12,'#838a9c',10)});
-  addProp(crystalImg('#4a86d9','#bfe0ff'),13,164,{e:[13,161,8,4]});addProp(crystalImg('#e0822f','#ffe0b0'),208,29,{e:[208,26,8,4]});
-  [[34,92,0],[82,120,0],[94,138,0],[128,37,1],[138,50,1],[185,84,1]].forEach(([x,y,side])=>addProp(towerImg(side?'#ffae5a':'#7ab8ff'),x,y,{e:[x,y-2,5,3]}));
-  CAMPS.forEach(([x,y])=>{disc(g,x,y-2,10,'#6b6a48',7);addProp(shroomImg(),x,y)});
-  // woods: every free spot between the lanes gets a tree
-  for(let gy=14;gy<=WH-2;gy+=13)for(let gx=8;gx<=WW-6;gx+=13){
-    const h=strHash(gx+'t'+gy),x=gx+h%5-2,y=gy+(h>>>5)%5-2;
-    if(TRACKS.some(t=>lineDist(x,y-3,t)<14)||lineDist(x,y-3,RIVER)<15)continue;
-    if(Math.hypot(x-22,y-148)<32||Math.hypot(x-198,y-22)<32)continue;
-    if([...CAMPS,...Object.values(SPAWN)].some(([cx,cy])=>Math.hypot(x-cx,y-cy)<13))continue;
-    addProp(treeImg(),x,y,{e:[x,y-2,4,3]});
-  }
+  R(g,0,0,WW,WH,'#35523a');
+  trace(RIVER,8,'#3b6f86');
+  TRACKS.forEach(t=>trace(t,6,'#b8a37a'));
+  disc(g,22,148,17,'#4a86d9',15);disc(g,198,22,17,'#e0822f',15);
 }
 function goSpawn(lane){const[x,y]=SPAWN[lane];me.x=me.tx=x+Math.round(rnd(-5,5));me.y=me.ty=y+Math.round(rnd(-2,2));me.moving=false}
 
@@ -292,9 +269,6 @@ function draw(){
   ctx.fillStyle='#1c1417';ctx.fillRect(0,0,VW,VH);ctx.drawImage(ground,-ox,-oy);
   const items=props.concat(pens.map(p=>({y:p.y,draw:(ox,oy)=>drawPen(p,ox,oy)})));
   items.sort((a,b)=>a.y-b.y).forEach(i=>i.draw(ox,oy));
-  ctx.globalCompositeOperation='lighter';const f=Math.sin(T*3)*.012;
-  glow(13-ox,150-oy,24,'80,150,255',.06+f);glow(208-ox,15-oy,24,'255,150,60',.06-f);
-  ctx.globalCompositeOperation='source-over';
   pens.forEach(p=>drawNames(p,ox,oy));pens.forEach(p=>drawBubble(p,ox,oy));
 }
 
@@ -333,7 +307,8 @@ function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;update(dt);draw();r
 let down=false;const inp=$('msg');
 function aim(e){const r=cv.getBoundingClientRect();me.tx=clamp((e.clientX-r.left)/P+Math.round(camX),B.x1,B.x2);me.ty=clamp((e.clientY-r.top)/P+Math.round(camY),B.y1,B.y2);me.moving=true}
 cv.addEventListener('pointerdown',e=>{e.preventDefault();down=true;cv.setPointerCapture(e.pointerId);aim(e);inp.blur()});
-cv.addEventListener('pointermove',e=>{if(down)aim(e)});
+cv.addEventListener('pointermove',e=>{if(!e.buttons)down=false;if(down)aim(e)});
+cv.addEventListener('contextmenu',e=>e.preventDefault());   // right click walks too, without the browser menu
 cv.addEventListener('pointerup',()=>down=false);cv.addEventListener('pointercancel',()=>down=false);
 addEventListener('keydown',e=>{
   if(document.activeElement&&document.activeElement.tagName==='INPUT'){if(e.key==='Escape')document.activeElement.blur();return}
