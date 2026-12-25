@@ -1,6 +1,6 @@
-﻿# Lobby Lounge
+# Lobby Lounge
 
-A free pixel-art chat room for people waiting in a game lobby. Share the room link, enter a Riot ID (`Name#TAG`), pick a champion and your pixel character appears with your nickname and tag. Walk around a tavern hall and chat in speech bubbles. No sign-up.
+A free pixel-art chat room for people waiting in a game lobby. Share the room link, enter a Riot ID (`Name#TAG`), choose your lane and your pixel character appears with your nickname and tag. Walk around a tiny three-lane arena (an original map, not a copy of any game's) and chat in speech bubbles. No sign-up.
 
 Fan project. Not affiliated with or endorsed by Riot Games. Nicknames are not verified.
 
@@ -10,8 +10,8 @@ Single file, no build step: open `index.html` (or serve the folder with `py -m h
 
 - **Rooms**: the room code is the part after `#` in the address. Opening the page without one creates a new room; use *Copy invite link* to share it.
 - **Real time**: Supabase Realtime (presence + broadcast) on one channel per room. Nothing is stored: no accounts, no database, no chat history on the server.
-- **Champions**: names and classes come from Riot's public Data Dragon (no images). Each champion gets an **original** pixel character generated from its class (Fighter, Tank, Mage, Assassin, Marksman, Support) and a palette seeded by its name. They are not the official designs.
-- Add `?sprites` to see every generated character, or `?demo` for an offline lounge with made-up regulars.
+- **Lanes**: Top, Jungle, Mid, ADC, Support or Fill. Each has its own original pixel outfit and colour; the nickname varies skin and hair.
+- Add `?demo` for an offline lounge with made-up regulars.
 
 ## Notes
 
