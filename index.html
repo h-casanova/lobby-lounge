@@ -139,13 +139,13 @@ function drawRoom(){
   ground.width=Math.ceil(WW*S*DPR);ground.height=Math.ceil(WH*S*DPR);
   const g=ground.getContext('2d');g.scale(S*DPR,S*DPR);g.lineCap=g.lineJoin='round';
   const panel=()=>{g.beginPath();g.roundRect(0,0,WW,WH,12)};
-  const bg=g.createLinearGradient(0,0,WW,WH);bg.addColorStop(0,'#173a3c');bg.addColorStop(1,'#132a3f');g.fillStyle=bg;panel();g.fill();g.save();panel();g.clip();
-  for(const[x,y,r]of[[60,56,46],[162,116,46],[118,42,30],[92,128,30]]){const l=g.createRadialGradient(x,y,0,x,y,r);l.addColorStop(0,'rgba(80,190,130,.13)');l.addColorStop(1,'rgba(80,190,130,0)');g.fillStyle=l;g.fillRect(x-r,y-r,r*2,r*2)}
+  const bg=g.createLinearGradient(0,0,WW,WH);bg.addColorStop(0,'#4d7c45');bg.addColorStop(1,'#345c39');g.fillStyle=bg;panel();g.fill();g.save();panel();g.clip();
+  for(const[x,y,r]of[[60,56,46],[162,116,46],[118,42,30],[92,128,30]]){const l=g.createRadialGradient(x,y,0,x,y,r);l.addColorStop(0,'rgba(150,200,100,.18)');l.addColorStop(1,'rgba(150,200,100,0)');g.fillStyle=l;g.fillRect(x-r,y-r,r*2,r*2)}
   const river=(w,c)=>{smooth(g,RIVER);g.lineWidth=w;g.strokeStyle=c;g.stroke()};
   river(19,'rgba(90,200,230,.16)');river(13,'#1d5a7a');river(7,'#25759a');g.setLineDash([3,9]);river(.7,'rgba(190,240,255,.45)');g.setLineDash([]);
   const lanes=(w,c)=>TRACKS.forEach(t=>{smooth(g,t);g.lineWidth=w;g.strokeStyle=c;g.stroke()});
-  g.shadowColor='rgba(0,0,0,.45)';g.shadowBlur=9*S;g.shadowOffsetY=1.5*S*DPR;lanes(12,'#46506a');g.shadowColor='transparent';
-  lanes(10,'#6a7591');lanes(8,'#76819c');g.setLineDash([1,6]);lanes(.8,'rgba(255,255,255,.22)');g.setLineDash([]);
+  g.shadowColor='rgba(0,0,0,.45)';g.shadowBlur=9*S;g.shadowOffsetY=1.5*S*DPR;lanes(12,'#5c4128');g.shadowColor='transparent';
+  lanes(10,'#8a6440');lanes(8,'#9b7449');g.setLineDash([1,6]);lanes(.8,'rgba(255,232,196,.28)');g.setLineDash([]);
   for(const[x,y,c]of[[22,148,'#4f9dff'],[198,22,'#ff8a4d']]){
     const h=g.createRadialGradient(x,y,4,x,y,36);h.addColorStop(0,c+'99');h.addColorStop(1,c+'00');g.fillStyle=h;g.fillRect(x-36,y-36,72,72);
     const ring=(r,fill)=>{g.beginPath();g.arc(x,y,r,0,7);g.fillStyle=fill;g.fill()};ring(17,'#2b3452');ring(14.5,c);ring(12,'#222a45');ring(6,c);ring(2.4,'#fff');
