@@ -125,7 +125,7 @@ const ground=mkc(1,1);
    a river on the other diagonal and a base in two opposite corners. Original flat artwork. */
 const TRACKS=[[[22,148],[22,44],[25,31],[36,24],[198,22]],[[22,148],[198,22]],[[22,148],[182,148],[194,142],[198,128],[198,22]]];
 const RIVER=[[16,16],[40,36],[66,54],[92,68],[110,85],[128,102],[154,116],[180,134],[204,154]];
-const SPAWN={top:[24,62],jungle:[52,98],mid:[90,102],adc:[128,148],support:[172,148],fill:[48,132]};
+const SPAWN={top:[34,32],jungle:[56,82],mid:[110,85],adc:[172,148],support:[197,130],fill:[42,138]};
 function smooth(g,pts){g.beginPath();g.moveTo(...pts[0]);for(let i=1;i<pts.length-1;i++){const[x,y]=pts[i],[nx,ny]=pts[i+1];g.quadraticCurveTo(x,y,(x+nx)/2,(y+ny)/2)}g.lineTo(...pts[pts.length-1])}
 function drawRoom(){
   ground.width=Math.ceil(WW*S*DPR);ground.height=Math.ceil(WH*S*DPR);
