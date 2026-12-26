@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Lobby Lounge</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
 <meta name="claude:search" content="Lobby Lounge is a free illustrated chat room for people waiting in a game lobby. Share the room link, enter a Riot ID, choose your lane and your original character appears with your nickname and tag, walking around a tiny three-lane arena and chatting in speech bubbles. No sign-up. Fan project, not affiliated with Riot Games.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <style>
@@ -96,6 +97,7 @@
 <div id="sheet" hidden></div>
 <div id="ui"><div id="skills"></div><form id="bar" autocomplete="off"><button type="button" id="laneBtn" title="Your lane is locked until the next room" tabindex="-1">Lane</button><input id="msg" maxlength="120" enterkeyhint="send" placeholder="Write to everyone…"><button type="submit">➤</button></form></div>
 <div id="gate"><div class="card">
+  <img src="icon.svg" alt="" width="76" height="76" style="align-self:center">
   <h1>Lobby Lounge</h1>
   <p>Waiting in a game lobby? Chat with your queue mates, right outside the client. Enter your Riot ID and share the link. No sign-up.</p>
   <form id="gform" autocomplete="off">
@@ -339,9 +341,9 @@ function joinRoom(){
       r.hp=0;r.dead=T+RESPAWN;r.d++;r.moving=false;fallBurst(r);announce(r,killer);if(killer===me){credit(me);toast('You took down '+r.nick)}else if(killer)killer.k++})
     .subscribe(async st=>{
       if(st==='SUBSCRIBED'){ready=true;share();lastTrack=T;log('','','Connected to room '+room+'. Share the link to invite people.',true);setTimeout(()=>{if(!synced&&!demo){synced=true;roomChanged()}},1500)}
-      else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'){ready=false;if(!demo&&!Object.keys(remotes).length){toast('Could not reach the server. Showing a demo lounge');startDemo()}}
+      else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'){ready=false;toast('Connection problem. Retrying…')}
     });
-  setTimeout(()=>{if(!ready&&!demo){toast('Could not reach the server. Showing a demo lounge');startDemo()}},9000);
+  setTimeout(()=>{if(!synced){synced=true;toast('Still connecting. You can come in meanwhile');roomChanged()}},12000);
 }
 function syncRemotes(){
   const st=ch.presenceState(),alive=new Set();
