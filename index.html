@@ -79,6 +79,9 @@
   #gate small.warn{color:#f6d888;opacity:1}
   #warn{position:fixed;left:10px;top:58px;font-size:11.5px;font-weight:600;color:#f6d888;background:var(--panel);border:1px solid rgba(246,216,136,.35);border-radius:999px;padding:5px 11px;z-index:5;pointer-events:none}
   @media (min-width:900px) and (orientation:landscape){#warn{left:auto;right:12px;top:auto;bottom:46px}}
+  #contact{position:fixed;right:10px;top:90px;font-size:11.5px;font-weight:600;color:var(--muted);text-decoration:none;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:5px 11px;z-index:5}
+  #contact:hover{color:#fff}
+  @media (min-width:900px) and (orientation:landscape){#contact{top:auto;bottom:80px;right:12px}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -89,6 +92,7 @@
 <div id="toast"></div>
 <div id="warn" title="Each person chooses them; nothing is verified">⚠ Nicks, tags and lanes may be fake</div>
 <a id="credit" href="https://github.com/h-casanova" target="_blank" rel="noopener">Made by h-casanova · GitHub ↗</a>
+<a id="contact" href="https://github.com/h-casanova/lobby-lounge/issues/new" target="_blank" rel="noopener">Contact / Report ↗</a>
 <div id="sheet" hidden></div>
 <div id="ui"><div id="skills"></div><form id="bar" autocomplete="off"><button type="button" id="laneBtn" title="Your lane is locked until the next room" tabindex="-1">Lane</button><input id="msg" maxlength="120" enterkeyhint="send" placeholder="Write to everyone…"><button type="submit">➤</button></form></div>
 <div id="gate"><div class="card">
@@ -106,7 +110,7 @@
   <small>Fan project. Not affiliated with or endorsed by Riot Games.</small>
   <small class="warn">⚠ Nicknames, tags and lanes are chosen by each person and are not verified. They may not be real.</small>
   <small>Your country, guessed from your IP, is shown next to your name. Your IP is not shown to anyone.</small>
-  <small>Made by <a href="https://github.com/h-casanova" target="_blank" rel="noopener">h-casanova on GitHub ↗</a></small>
+  <small>Made by <a href="https://github.com/h-casanova" target="_blank" rel="noopener">h-casanova on GitHub ↗</a> · <a href="https://github.com/h-casanova/lobby-lounge/issues/new" target="_blank" rel="noopener">Contact / Report ↗</a></small>
 </div></div>
 <script>
 /* ================= utils ================= */
