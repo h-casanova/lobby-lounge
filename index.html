@@ -127,59 +127,18 @@ function avatarCanvas(sp){const c=mkc(132,156),g=c.getContext('2d');g.translate(
 
 /* ================= size and scene ================= */
 const cv=$('c'),ctx=cv.getContext('2d'),ui=$('ui');
-const WW=220,WH=170,B={x1:6,x2:214,y1:20,y2:164};
+const WW=220,WH=150.5,B={x1:6,x2:214,y1:20,y2:146};
 let S=4,DPR=1,VW=220,VH=170,barH=0;
 const ground=mkc(1,1);
-/* Three lanes (top along the upper-left edges, mid on the diagonal, bot along the lower-right edges),
-   a river on the other diagonal and a base in two opposite corners. Original flat artwork. */
-const TRACKS=[[[22,148],[22,44],[25,31],[36,24],[198,22]],[[22,148],[198,22]],[[22,148],[182,148],[194,142],[198,128],[198,22]]];
-const RIVER=[[16,16],[40,36],[66,54],[92,68],[110,85],[128,102],[154,116],[180,134],[204,154]];
-const SPAWN={top:[34,32],jungle:[56,82],mid:[110,85],adc:[172,148],support:[197,130]};
-function smooth(g,pts){g.beginPath();g.moveTo(...pts[0]);for(let i=1;i<pts.length-1;i++){const[x,y]=pts[i],[nx,ny]=pts[i+1];g.quadraticCurveTo(x,y,(x+nx)/2,(y+ny)/2)}g.lineTo(...pts[pts.length-1])}
-/* Original neon artwork: double-lined corridors, our own crystal-shaped walls in the woods and two octagon camps.
-   Walls are drawn for the upper-left half and repeated turned half a circle, so both sides are equal. They are decoration only. */
-const V='#8b6cff';
-const WALLS=[
-  // between the left lane and the river
-  {hex:[46,74,10,0]},{hex:[46,74,4,3]},{dia:[41,104,7]},{line:[[33,124],[45,119],[56,108]]},{line:[[62,92],[74,89],[72,77]]},{dia:[60,103,3]},{line:[[33,55],[33,62]]},
-  // between the top lane and the river
-  {hex:[108,49,10,1]},{hex:[108,49,4,4]},{line:[[66,35],[80,35],[88,46]]},{dia:[134,44,7]},{line:[[92,58],[104,66],[112,68]]},{line:[[148,34],[162,34]]},{dia:[88,35,2.5]},{line:[[123,56],[130,58]]}
-];
+/* The background is the map image supplied by the project owner. Spawn points sit on its lanes. */
+const SPAWN={top:[39,29],jungle:[63,66],mid:[117,69],adc:[176,128],support:[199,107]};
+const mapImage=new Image();mapImage.onload=()=>drawRoom();mapImage.src='map.webp';
 function drawRoom(){
   ground.width=Math.ceil(WW*S*DPR);ground.height=Math.ceil(WH*S*DPR);
-  const g=ground.getContext('2d');g.scale(S*DPR,S*DPR);g.lineCap=g.lineJoin='round';
-  const glow=(c,n)=>{g.shadowColor=c;g.shadowBlur=n*S*DPR};
-  const panel=(i,r)=>{g.beginPath();g.roundRect(i,i,WW-i*2,WH-i*2,r)};
-  g.fillStyle='#08071a';panel(0,16);g.fill();g.save();panel(0,16);g.clip();
-  // double outline: a wide glowing stroke with a narrower dark one on top; drawn in two passes so junctions merge
-  const corridor=(lines,w,c)=>{
-    glow(c,2.2);lines.forEach(t=>{smooth(g,t);g.lineWidth=w;g.strokeStyle=c;g.stroke()});glow('transparent',0);
-    lines.forEach(t=>{smooth(g,t);g.lineWidth=w-1.3;g.strokeStyle='#0d0b24';g.stroke()});
-  };
-  corridor([RIVER],15,'#3fb8e8');
-  g.setLineDash([4,8]);smooth(g,RIVER);g.lineWidth=.8;g.strokeStyle='rgba(63,184,232,.5)';g.stroke();g.setLineDash([]);
-  corridor(TRACKS,11.5,V);
-  const poly=(x,y,r,n,turn)=>{g.beginPath();for(let i=0;i<n;i++){const t=turn+i*Math.PI*2/n;i?g.lineTo(x+r*Math.cos(t),y+r*Math.sin(t)):g.moveTo(x+r*Math.cos(t),y+r*Math.sin(t))}g.closePath()};
-  const wall=()=>{g.fillStyle='rgba(139,108,255,.12)';g.fill();g.strokeStyle=V;g.lineWidth=.75;g.stroke()};
-  const walls=()=>WALLS.forEach(w=>{
-    glow(V,1.6);
-    if(w.hex){const[x,y,r,turn]=w.hex;poly(x,y,r,6,turn*Math.PI/12);wall()}
-    else if(w.dia){const[x,y,r]=w.dia;poly(x,y,r,4,0);wall()}
-    else{const path=()=>{g.beginPath();w.line.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y))};
-      path();g.lineWidth=4.4;g.strokeStyle=V;g.stroke();glow('transparent',0);path();g.lineWidth=3;g.strokeStyle='#171238';g.stroke()}
-    glow('transparent',0);
-  });
-  walls();g.save();g.translate(WW,WH);g.rotate(Math.PI);walls();g.restore();
-  for(const[x,y,c]of[[22,148,'#4fb4ff'],[198,22,'#ff8a5c']]){
-    g.fillStyle='#0d0b24';poly(x,y,21,8,Math.PI/8);g.fill();
-    glow(c,3);g.strokeStyle=c;g.lineWidth=1;poly(x,y,21,8,Math.PI/8);g.stroke();
-    g.lineWidth=.6;poly(x,y,15.5,8,0);g.stroke();poly(x,y,8,4,0);g.stroke();
-    for(let i=0;i<4;i++){const t=Math.PI/4+i*Math.PI/2,dx=Math.cos(t),dy=Math.sin(t);
-      g.beginPath();g.moveTo(x+dx*6,y+dy*6);g.lineTo(x+dx*13,y+dy*13);g.stroke();g.fillStyle=c;poly(x+dx*14,y+dy*14,2,4,0);g.fill()}
-    g.fillStyle='#fff';poly(x,y,3,4,0);g.fill();glow('transparent',0);
-  }
-  g.restore();
-  glow(V,2);g.strokeStyle=V;g.lineWidth=.9;panel(.8,15);g.stroke();glow('transparent',0);g.lineWidth=.4;g.strokeStyle='rgba(139,108,255,.55)';panel(3.2,13);g.stroke();
+  const g=ground.getContext('2d');g.scale(S*DPR,S*DPR);g.imageSmoothingQuality='high';
+  g.beginPath();g.roundRect(0,0,WW,WH,8);g.clip();
+  g.fillStyle='#0c1d2c';g.fillRect(0,0,WW,WH);
+  if(mapImage.complete&&mapImage.naturalWidth)g.drawImage(mapImage,0,0,WW,WH);
 }
 function resize(){
   const vw=innerWidth,vh=innerHeight,m=Math.min(vw,vh);
